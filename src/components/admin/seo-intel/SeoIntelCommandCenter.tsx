@@ -23,8 +23,10 @@ import {
 } from "lucide-react";
 import { SeoIntelSectionsA } from "./SeoIntelSectionsA";
 import { SeoIntelSectionsB } from "./SeoIntelSectionsB";
+import KeywordMarketAnalysisCenter from "./KeywordMarketAnalysisCenter";
 
 const SECTIONS = [
+  { id: "keyword_market", label: "0. Keyword Market Rank", icon: KeyRound },
   { id: "overview", label: "1. Overview", icon: LayoutDashboard },
   { id: "competitors", label: "2. Competitor Analysis", icon: Activity },
   { id: "global_it", label: "3. Global Top 10 IT", icon: Award },
@@ -207,7 +209,9 @@ export function SeoIntelCommandCenter() {
       </div>
 
       {/* Active Section View */}
-      {loading && !data?.websites && !demoMode ? (
+      {activeSection === "keyword_market" ? (
+        <KeywordMarketAnalysisCenter />
+      ) : loading && !data?.websites && !demoMode ? (
         <div className="p-12 text-center text-slate-400 text-sm">Loading verified SEO intelligence...</div>
       ) : SECTION_A_IDS.has(activeSection) ? (
         <SeoIntelSectionsA
