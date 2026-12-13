@@ -257,21 +257,21 @@ export function ProjectInvoiceModal({
             </h1>
           </div>
 
-          {/* INVOICE NO, DATE, BILLING MONTH (left side) */}
-          <div className="mb-5 py-2.5 border-y border-slate-300 text-[14px] bg-white text-black">
+          {/* INVOICE NO, DATE, BILLING MONTH (right side) */}
+          <div className="mb-5 py-2.5 border-y border-slate-300 text-[14px] bg-white text-black flex justify-end">
             <table className="border-collapse text-[14px] text-left">
               <tbody>
                 <tr>
                   <td className="py-0.5 font-semibold text-slate-700 pr-4">INVOICE NO:</td>
-                  <td className="py-0.5 text-left font-bold text-black">{invoice.invoice_number}</td>
+                  <td className="py-0.5 text-right font-bold text-black">{invoice.invoice_number}</td>
                 </tr>
                 <tr>
                   <td className="py-0.5 font-semibold text-slate-700 pr-4">DATE:</td>
-                  <td className="py-0.5 text-left font-bold text-black">{formatDateDisplay(invoice.invoice_date)}</td>
+                  <td className="py-0.5 text-right font-bold text-black">{formatDateDisplay(invoice.invoice_date)}</td>
                 </tr>
                 <tr>
                   <td className="py-0.5 font-semibold text-slate-700 pr-4">BILLING MONTH:</td>
-                  <td className="py-0.5 text-left font-bold text-black">{invoice.billing_month}</td>
+                  <td className="py-0.5 text-right font-bold text-black">{invoice.billing_month}</td>
                 </tr>
               </tbody>
             </table>
