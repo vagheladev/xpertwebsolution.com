@@ -31,7 +31,7 @@ function LoginFormContent() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") === "register" ? "register" : "login";
 
-  const { setCurrentUser } = usePortal();
+  const { currentUser, setCurrentUser } = usePortal();
   const [isMounted, setIsMounted] = useState(false);
 
   const [mode, setMode] = useState<"login" | "verify" | "register" | "forgot">(initialTab);
@@ -45,6 +45,13 @@ function LoginFormContent() {
   const [rememberMe, setRememberMe] = useState(true);
   const [lastLoginUser, setLastLoginUser] = useState<{ name: string; email: string; role?: string } | null>(null);
   const [passwordOnlyMode, setPasswordOnlyMode] = useState(false);
+
+  React.useEffect(() => {
+    const reason = searchParams.get("reason");
+    if (currentUser && reason !== "timeout" && reason !== "locked") {
+      router.replace(currentUser.role === "admin" ? "/admin" : "/dashboard");
+    }
+  }, [currentUser, searchParams, router]);
 
   React.useEffect(() => {
     setIsMounted(true);
