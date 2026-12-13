@@ -15,8 +15,24 @@ function getFormattedDate(date: Date = new Date()): string {
   return `${day}/${month}/${year}`;
 }
 
+let invoiceSendCountEnsured = false;
+async function ensureInvoiceSendCountColumn() {
+  if (invoiceSendCountEnsured) return;
+  try {
+    const cols: any[] = await queryDb(`SHOW COLUMNS FROM project_invoices LIKE 'email_send_count'`);
+    if (cols.length === 0) {
+      await executeDb(`ALTER TABLE project_invoices ADD COLUMN email_send_count INT DEFAULT 0`);
+      await executeDb(
+        `UPDATE project_invoices SET email_send_count = CASE WHEN email_sent_at IS NOT NULL THEN 1 ELSE 0 END`
+      );
+    }
+    invoiceSendCountEnsured = true;
+  } catch {}
+}
+
 export async function GET(request: NextRequest) {
   try {
+    await ensureInvoiceSendCountColumn();
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId");
     const status = searchParams.get("status");
@@ -58,6 +74,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    await ensureInvoiceSendCountColumn();
     const body = await request.json();
     const { action } = body;
 
@@ -462,7 +479,10 @@ export async function POST(request: NextRequest) {
         notes: inv.notes,
       });
 
-      await executeDb(`UPDATE project_invoices SET email_sent_at = NOW() WHERE id = ?`, [id]);
+      await executeDb(
+        `UPDATE project_invoices SET email_sent_at = NOW(), email_send_count = COALESCE(email_send_count, 0) + 1 WHERE id = ?`,
+        [id]
+      );
 
       await logAudit({
         userId: actorId,

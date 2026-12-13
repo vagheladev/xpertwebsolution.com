@@ -900,7 +900,7 @@ export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
   const titleText = `INVOICE FOR ${(params.projectName || "IT SOFTWARE SUPPORT").toUpperCase()} (${params.billingMonth})`;
   doc.text(titleText, 105, 42, { align: "center", maxWidth: 180 });
 
-  // INVOICE NO, DATE, BILLING MONTH (stacked 2-column rows)
+  // INVOICE NO, DATE, BILLING MONTH (left side)
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
   doc.line(14, 48, 196, 48);
@@ -908,15 +908,15 @@ export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
   doc.setFont("helvetica", "normal");
   doc.text("INVOICE NO:", 14, 54);
   doc.setFont("helvetica", "bold");
-  doc.text(params.invoiceNumber, 95, 54, { align: "right" });
+  doc.text(params.invoiceNumber, 52, 54);
   doc.setFont("helvetica", "normal");
   doc.text("DATE:", 14, 60);
   doc.setFont("helvetica", "bold");
-  doc.text(params.invoiceDate, 95, 60, { align: "right" });
+  doc.text(params.invoiceDate, 52, 60);
   doc.setFont("helvetica", "normal");
   doc.text("BILLING MONTH:", 14, 66);
   doc.setFont("helvetica", "bold");
-  doc.text(params.billingMonth, 95, 66, { align: "right" });
+  doc.text(params.billingMonth, 52, 66);
   doc.line(14, 70, 196, 70);
 
   // Itemized Table Header
@@ -1047,24 +1047,21 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
             </td>
           </tr>
 
-          <!-- INVOICE NO, DATE, BILLING MONTH (stacked 2-column rows) -->
+          <!-- INVOICE NO, DATE, BILLING MONTH (left side) -->
           <tr>
             <td style="padding:4px 26px 18px 26px;background-color:#ffffff;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:14px;color:#0f172a;padding:8px 0;">
                 <tr>
-                  <td style="padding:3px 24px 3px 4px;width:160px;font-weight:600;color:#334155;">INVOICE NO:</td>
-                  <td align="right" style="padding:3px 4px;font-weight:700;color:#0f172a;width:200px;">${params.invoiceNumber}</td>
-                  <td></td>
+                  <td style="padding:3px 16px 3px 0;width:140px;font-weight:600;color:#334155;">INVOICE NO:</td>
+                  <td align="left" style="padding:3px 4px;font-weight:700;color:#0f172a;">${params.invoiceNumber}</td>
                 </tr>
                 <tr>
-                  <td style="padding:3px 24px 3px 4px;font-weight:600;color:#334155;">DATE:</td>
-                  <td align="right" style="padding:3px 4px;font-weight:700;color:#0f172a;">${params.invoiceDate}</td>
-                  <td></td>
+                  <td style="padding:3px 16px 3px 0;font-weight:600;color:#334155;">DATE:</td>
+                  <td align="left" style="padding:3px 4px;font-weight:700;color:#0f172a;">${params.invoiceDate}</td>
                 </tr>
                 <tr>
-                  <td style="padding:3px 24px 3px 4px;font-weight:600;color:#334155;">BILLING MONTH:</td>
-                  <td align="right" style="padding:3px 4px;font-weight:700;color:#0f172a;">${params.billingMonth}</td>
-                  <td></td>
+                  <td style="padding:3px 16px 3px 0;font-weight:600;color:#334155;">BILLING MONTH:</td>
+                  <td align="left" style="padding:3px 4px;font-weight:700;color:#0f172a;">${params.billingMonth}</td>
                 </tr>
               </table>
 

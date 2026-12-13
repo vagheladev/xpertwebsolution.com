@@ -1561,6 +1561,19 @@ export default function AdminDashboardPage() {
   };
 
   const handleResendInvoiceEmail = async (id: number): Promise<boolean> => {
+    const inv =
+      projectInvoicesList.find((item) => item.id === id) ||
+      (selectedInvoiceModal && selectedInvoiceModal.id === id ? selectedInvoiceModal : null);
+    const sendCount = Number(inv?.email_send_count || (inv?.email_sent_at ? 1 : 0));
+    if (sendCount > 0 && typeof window !== "undefined") {
+      const sentDateStr = inv?.email_sent_at
+        ? new Date(inv.email_sent_at).toLocaleString("en-IN")
+        : "previously";
+      const ok = window.confirm(
+        `You already sent this invoice on ${sentDateStr} (${sendCount} ${sendCount === 1 ? "time" : "times"}).\n\nDo you want to send it again to ${inv?.client_email || "client"}?`
+      );
+      if (!ok) return false;
+    }
     try {
       const res = await fetch("/api/projects/invoices", {
         method: "POST",
@@ -4843,6 +4856,16 @@ export default function AdminDashboardPage() {
                                     <div className="text-xs font-medium text-black truncate max-w-[180px]">
                                       {inv.client_email}
                                     </div>
+                                    <div className="mt-0.5 text-[10px] font-semibold">
+                                      {Number(inv.email_send_count || (inv.email_sent_at ? 1 : 0)) > 0 ? (
+                                        <span className="text-emerald-700">
+                                          Sent {Number(inv.email_send_count || 1)}x
+                                          {inv.email_sent_at ? ` • ${new Date(inv.email_sent_at).toLocaleDateString("en-IN")}` : ""}
+                                        </span>
+                                      ) : (
+                                        <span className="text-amber-700">Not Sent</span>
+                                      )}
+                                    </div>
                                   </td>
                                   <td className="py-3.5 px-3 text-right">
                                     <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -4875,7 +4898,7 @@ export default function AdminDashboardPage() {
                                       <button
                                         type="button"
                                         onClick={() => handleResendInvoiceEmail(inv.id)}
-                                        className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1 transition-colors"
+                                        className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 transition-colors"
                                         title="Send formatted invoice email to client"
                                       >
                                         <Send className="w-3.5 h-3.5" />
