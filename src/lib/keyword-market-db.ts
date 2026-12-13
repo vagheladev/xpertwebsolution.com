@@ -72,12 +72,17 @@ export async function ensureKeywordMarketTables() {
   // Add project_id/device/intent columns if legacy seo_keywords lacks them
   for (const col of [
     { name: "project_id", ddl: "INT NULL" },
+    { name: "target_url", ddl: "VARCHAR(500) NULL" },
+    { name: "country", ddl: "VARCHAR(10) DEFAULT 'IN'" },
     { name: "location", ddl: "VARCHAR(120) DEFAULT 'India'" },
     { name: "device", ddl: "VARCHAR(20) DEFAULT 'desktop'" },
     { name: "intent", ddl: "VARCHAR(40) DEFAULT 'commercial'" },
+    { name: "current_rank", ddl: "INT NULL" },
     { name: "previous_rank", ddl: "INT NULL" },
+    { name: "search_volume", ddl: "INT NULL" },
     { name: "difficulty", ddl: "INT NULL" },
     { name: "cpc", ddl: "DECIMAL(10,2) NULL" },
+    { name: "is_active", ddl: "TINYINT(1) DEFAULT 1" },
   ]) {
     try {
       const exists: any[] = await queryDb(`SHOW COLUMNS FROM seo_keywords LIKE ?`, [col.name]);
