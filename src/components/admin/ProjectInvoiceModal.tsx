@@ -220,7 +220,7 @@ export function ProjectInvoiceModal({
         {/* ================================================================= */}
         {/* PRINTABLE CLEAN WHITE INVOICE DOCUMENT CANVAS                     */}
         {/* ================================================================= */}
-        <div id="invoice-printable-area" className="p-6 sm:p-10 print:p-6 bg-white text-black">
+        <div id="invoice-printable-area" className="p-6 sm:p-10 print:p-6 bg-white text-black font-sans text-[14px]">
           
           {/* Header row: Logo + Company Name on same line (Left) | Address + Contact + Web (Right) */}
           <div className="flex flex-wrap items-start justify-between gap-6 pb-4 border-b-2 border-slate-900">
@@ -231,16 +231,16 @@ export function ProjectInvoiceModal({
                 className="h-11 sm:h-12 w-auto object-contain shrink-0"
               />
               <div>
-                <div className="text-lg font-extrabold text-black leading-tight">
+                <div className="text-[14px] font-bold text-black leading-tight">
                   {COMPANY_INFO.name}
                 </div>
-                <div className="text-xs text-sky-600 font-semibold mt-0.5">
+                <div className="text-[14px] text-sky-600 font-semibold mt-0.5">
                   Smart Web &amp; AI Innovation
                 </div>
               </div>
             </div>
 
-            <div className="text-right text-xs text-slate-700 space-y-0.5">
+            <div className="text-right text-[14px] text-slate-700 space-y-0.5">
               <div className="font-bold text-black">505 - Valam Hub, The Business Harbour</div>
               <div>Near Kapurai Chowkdi, NH-8, Vadodara - 390024, Gujarat, India</div>
               <div>
@@ -250,22 +250,22 @@ export function ProjectInvoiceModal({
             </div>
           </div>
 
-          {/* Title centered on the page */}
+          {/* Title centered on the page (Bold, 14px) */}
           <div className="mt-5 mb-3 text-center">
-            <h1 className="text-base sm:text-lg font-extrabold tracking-wide uppercase text-black">
+            <h1 className="text-[14px] font-bold tracking-wide uppercase text-black">
               {invoice.title || `INVOICE FOR ${invoice.billing_month}`}
             </h1>
           </div>
 
           {/* INVOICE NO, DATE, BILLING MONTH in one proper line */}
-          <div className="mb-5 py-2.5 px-4 border-y border-slate-300 flex flex-wrap items-center justify-between gap-4 text-xs font-mono bg-white text-black">
+          <div className="mb-5 py-2.5 px-4 border-y border-slate-300 flex flex-wrap items-center justify-between gap-4 text-[14px] bg-white text-black">
             <div>
               <span className="font-semibold text-slate-700">INVOICE NO:</span>{" "}
               <strong className="text-black font-bold">{invoice.invoice_number}</strong>
             </div>
             <div>
               <span className="font-semibold text-slate-700">DATE:</span>{" "}
-              <strong className="text-black">{formatDateDisplay(invoice.invoice_date)}</strong>
+              <strong className="text-black font-bold">{formatDateDisplay(invoice.invoice_date)}</strong>
             </div>
             <div>
               <span className="font-semibold text-slate-700">BILLING MONTH:</span>{" "}
@@ -275,33 +275,33 @@ export function ProjectInvoiceModal({
 
           {/* Itemized Table (SR, DESCRIPTION, AMOUNT) */}
           <div className="my-5 border border-slate-300 rounded-xl overflow-hidden bg-white">
-            <table className="w-full text-left text-xs border-collapse bg-white">
+            <table className="w-full text-left text-[14px] border-collapse bg-white">
               <thead>
-                <tr className="bg-white border-b-2 border-slate-900 text-black font-mono uppercase tracking-wider text-[11px]">
+                <tr className="bg-white border-b-2 border-slate-900 text-black uppercase tracking-wider text-[14px] font-bold">
                   <th className="py-3 px-4 w-14 text-center">SR</th>
                   <th className="py-3 px-4">DESCRIPTION</th>
-                  <th className="py-3 px-4 text-right w-40">AMOUNT (INR)</th>
+                  <th className="py-3 px-4 text-right w-44">AMOUNT (INR)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
                 <tr>
                   <td className="py-4 px-4 text-center font-bold text-black">1</td>
                   <td className="py-4 px-4">
-                    <div className="font-extrabold text-black text-xs sm:text-sm">
+                    <div className="font-bold text-black text-[14px]">
                       {invoice.description}
                     </div>
                   </td>
-                  <td className="py-4 px-4 text-right font-mono font-extrabold text-black text-sm">
+                  <td className="py-4 px-4 text-right font-bold text-black text-[14px]">
                     ₹{numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
 
                 {/* Total Row */}
                 <tr className="bg-white border-t border-slate-300 font-bold">
-                  <td colSpan={2} className="py-3 px-4 text-right font-mono uppercase text-xs text-black">
+                  <td colSpan={2} className="py-3 px-4 text-right uppercase text-[14px] text-black font-bold">
                     TOTAL AMOUNT (INR):
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-base font-extrabold text-black">
+                  <td className="py-3 px-4 text-right text-[14px] font-bold text-black">
                     ₹{numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
@@ -309,27 +309,28 @@ export function ProjectInvoiceModal({
             </table>
           </div>
 
-          {/* Comments after Amount */}
+          {/* Comments after Amount (Bold) */}
           {invoice.comments && (
-            <div className="my-4 p-3.5 rounded-xl bg-white border border-slate-300 text-xs text-black">
-              <strong className="uppercase font-mono">COMMENTS:</strong> {invoice.comments}
+            <div className="my-4 p-3.5 rounded-xl bg-white border border-slate-300 text-[14px] text-black">
+              <strong className="uppercase font-bold">COMMENTS:</strong>{" "}
+              <span className="font-bold">{invoice.comments}</span>
             </div>
           )}
 
           {/* Bank Details Section (exact aligned colon layout from screenshot) */}
           <div className="my-5 p-5 rounded-xl bg-white border border-slate-300 text-black">
             <div className="pb-2.5 mb-3 border-b border-slate-200">
-              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-black">
+              <h4 className="text-[14px] font-bold uppercase tracking-wider text-black">
                 BANK DETAILS
               </h4>
             </div>
 
-            <table className="text-xs sm:text-sm text-black border-collapse">
+            <table className="text-[14px] text-black border-collapse">
               <tbody>
                 <tr>
                   <td className="py-1 pr-4 font-semibold text-black whitespace-nowrap w-36">Account No</td>
                   <td className="py-1 pr-2 font-semibold">:</td>
-                  <td className="py-1 font-mono font-bold text-black flex items-center gap-2">
+                  <td className="py-1 font-bold text-black flex items-center gap-2">
                     <span>{invoice.bank_account_no || "9192000100012502"}</span>
                     <button
                       type="button"
@@ -351,7 +352,7 @@ export function ProjectInvoiceModal({
                 <tr>
                   <td className="py-1 pr-4 font-semibold text-black whitespace-nowrap">IFSC CODE</td>
                   <td className="py-1 pr-2 font-semibold">:</td>
-                  <td className="py-1 font-mono font-bold text-black flex items-center gap-2">
+                  <td className="py-1 font-bold text-black flex items-center gap-2">
                     <span>{invoice.bank_ifsc || "PUNB0919200"}</span>
                     <button
                       type="button"
@@ -375,21 +376,12 @@ export function ProjectInvoiceModal({
           </div>
 
           {invoice.notes && (
-            <div className="p-3.5 rounded-xl bg-white border border-slate-300 text-xs text-black leading-relaxed font-medium">
+            <div className="p-3.5 rounded-xl bg-white border border-slate-300 text-[14px] text-black leading-relaxed font-medium">
               <strong>NOTE:</strong> {invoice.notes}
             </div>
           )}
 
-          {/* Footer detail after line (without company name and address) */}
-          <div className="mt-8 pt-4 border-t-2 border-slate-900 flex items-center justify-end text-xs text-slate-700">
-            <div className="text-right">
-              <div className="inline-block border border-slate-300 px-4 py-2 rounded-xl text-center">
-                <span className="text-[10px] font-mono font-bold text-black block uppercase">
-                  AUTHORIZED SIGNATORY
-                </span>
-              </div>
-            </div>
-          </div>
+          <div className="mt-6 border-t-2 border-slate-900" />
 
         </div>
 
