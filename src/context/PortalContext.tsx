@@ -69,7 +69,8 @@ interface PortalContextType {
 
 const PortalContext = createContext<PortalContextType | undefined>(undefined);
 
-const SESSION_IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes inactivity limit
+const DEFAULT_SESSION_IDLE_TIMEOUT_MS = 10 * 60 * 1000; // Default 10 minutes inactivity limit
+const SESSION_TIMEOUT_STORAGE_KEY = "xws_session_timeout_ms";
 const LAST_ACTIVITY_KEY = "xws_last_activity";
 const LAST_LOGIN_USER_KEY = "xws_last_login_user";
 
@@ -95,6 +96,7 @@ function persistLastLoginUser(user: any) {
 
 export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUserState] = useState<RegisteredUser | null>(null);
+  const [sessionTimeoutMs, setSessionTimeoutMs] = useState<number>(DEFAULT_SESSION_IDLE_TIMEOUT_MS);
   const [sessionSecondsRemaining, setSessionSecondsRemaining] = useState<number>(600);
   const loggingOutRef = useRef(false);
   const currentUserRef = useRef<RegisteredUser | null>(null);
@@ -109,13 +111,15 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           loggingOutRef.current = false;
           localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
           persistLastLoginUser(user);
-          setSessionSecondsRemaining(600);
+          const storedTimeout = Number(localStorage.getItem(SESSION_TIMEOUT_STORAGE_KEY) || 0);
+          const effectiveTimeout = storedTimeout >= 60000 ? storedTimeout : sessionTimeoutMs;
+          setSessionSecondsRemaining(Math.ceil(effectiveTimeout / 1000));
         } else {
           localStorage.removeItem(LAST_ACTIVITY_KEY);
         }
       }
     } catch {}
-  }, []);
+  }, [sessionTimeoutMs]);
   const [registeredUsers, setRegisteredUsers] = useState<RegisteredUser[]>(INITIAL_USERS);
   const [hostingPlans, setHostingPlans] = useState<HostingPlan[]>(INITIAL_HOSTING_PLANS);
   const [userHostings, setUserHostings] = useState<UserHostingSubscription[]>(INITIAL_USER_HOSTINGS);
@@ -146,9 +150,15 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
       if (savedUser) {
         try {
+          const storedTimeout = Number(localStorage.getItem(SESSION_TIMEOUT_STORAGE_KEY) || 0);
+          const initialTimeoutMs = storedTimeout >= 60000 ? storedTimeout : DEFAULT_SESSION_IDLE_TIMEOUT_MS;
+          if (storedTimeout >= 60000) {
+            setSessionTimeoutMs(storedTimeout);
+            setSessionSecondsRemaining(Math.ceil(storedTimeout / 1000));
+          }
           const lastActRaw = localStorage.getItem(LAST_ACTIVITY_KEY);
           const lastAct = lastActRaw ? Number(lastActRaw) : Date.now();
-          const idleExpired = lastActRaw ? Date.now() - lastAct >= SESSION_IDLE_TIMEOUT_MS : false;
+          const idleExpired = lastActRaw ? Date.now() - lastAct >= initialTimeoutMs : false;
 
           if (idleExpired) {
             try {
@@ -199,6 +209,33 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     } finally {
       hasHydratedUserRef.current = true;
     }
+
+    const syncSessionTimeoutFromServer = async () => {
+      try {
+        const res = await fetch("/api/admin/settings");
+        const d = await res.json();
+        const mins = Number(d?.settings?.session_timeout_minutes || 0);
+        if (mins >= 1) {
+          const ms = Math.round(mins * 60 * 1000);
+          setSessionTimeoutMs(ms);
+          setSessionSecondsRemaining(Math.ceil(ms / 1000));
+          localStorage.setItem(SESSION_TIMEOUT_STORAGE_KEY, String(ms));
+        }
+      } catch {}
+    };
+    syncSessionTimeoutFromServer();
+    const onSettingsUpdated = () => {
+      const storedTimeout = Number(localStorage.getItem(SESSION_TIMEOUT_STORAGE_KEY) || 0);
+      if (storedTimeout >= 60000) {
+        setSessionTimeoutMs(storedTimeout);
+        setSessionSecondsRemaining(Math.ceil(storedTimeout / 1000));
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+      } else {
+        syncSessionTimeoutFromServer();
+      }
+    };
+    window.addEventListener("xws-settings-updated", onSettingsUpdated);
+    return () => window.removeEventListener("xws-settings-updated", onSettingsUpdated);
   }, []);
 
   // Sync to localStorage
@@ -332,7 +369,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       lastThrottleWrite = now;
       lastRecordedActivity = now;
       localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
-      setSessionSecondsRemaining(Math.ceil(SESSION_IDLE_TIMEOUT_MS / 1000));
+      setSessionSecondsRemaining(Math.ceil(sessionTimeoutMs / 1000));
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -371,10 +408,10 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       const storedRaw = localStorage.getItem(LAST_ACTIVITY_KEY);
       const lastAct = storedRaw ? Number(storedRaw) : lastRecordedActivity;
       const elapsed = Date.now() - lastAct;
-      const remainingSec = Math.max(0, Math.ceil((SESSION_IDLE_TIMEOUT_MS - elapsed) / 1000));
+      const remainingSec = Math.max(0, Math.ceil((sessionTimeoutMs - elapsed) / 1000));
       setSessionSecondsRemaining(remainingSec);
 
-      if (elapsed >= SESSION_IDLE_TIMEOUT_MS) {
+      if (elapsed >= sessionTimeoutMs) {
         logout("timeout");
       }
     };
@@ -447,7 +484,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       window.clearInterval(intervalId);
       if (idleDetectorAbort) idleDetectorAbort.abort();
     };
-  }, [currentUser, logout]);
+  }, [currentUser, logout, sessionTimeoutMs]);
 
   const registerUser = (userData: Omit<RegisteredUser, "id" | "joinedDate">) => {
     if (!/^\d{4}$/.test(userData.pin)) {

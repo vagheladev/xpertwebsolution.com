@@ -868,17 +868,25 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
     <tr>
       <td align="center" style="padding:8px 12px;">
         <table role="presentation" width="90%" cellspacing="0" cellpadding="0" style="width:90%;max-width:920px;background-color:#ffffff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">
-          <!-- Header: Logo + Name + Slogan on Left | Address + Contact on Right -->
+          <!-- Header: Logo + Company Name on same line (Left) | Address + Contact (Right) -->
           <tr>
             <td style="padding:22px 26px 14px 26px;background-color:#ffffff;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td align="left" valign="top" style="width:54%;">
-                    <img src="${siteUrl}/logo-xpertwebsolution.png" alt="${COMPANY_INFO.name}" style="height:42px;width:auto;display:block;margin-bottom:6px;" />
-                    <div style="font-size:17px;font-weight:800;color:#0f172a;line-height:1.2;">${COMPANY_INFO.name}</div>
-                    <div style="font-size:11px;font-weight:600;color:#475569;margin-top:2px;">Smart Web &amp; AI Innovation</div>
+                  <td align="left" valign="middle" style="width:56%;">
+                    <table role="presentation" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:12px;">
+                          <img src="${siteUrl}/logo-xpertwebsolution.png" alt="${COMPANY_INFO.name}" style="height:44px;width:auto;display:block;" />
+                        </td>
+                        <td valign="middle">
+                          <div style="font-size:18px;font-weight:800;color:#0f172a;line-height:1.2;">${COMPANY_INFO.name}</div>
+                          <div style="font-size:11px;font-weight:600;color:#475569;margin-top:2px;">Smart Web &amp; AI Innovation</div>
+                        </td>
+                      </tr>
+                    </table>
                   </td>
-                  <td align="right" valign="top" style="width:46%;font-size:11px;line-height:1.5;color:#334155;">
+                  <td align="right" valign="top" style="width:44%;font-size:11px;line-height:1.5;color:#334155;">
                     <div style="font-weight:700;color:#0f172a;">Head Office</div>
                     <div>${COMPANY_INFO.address}</div>
                     <div><strong>Email:</strong> ${COMPANY_INFO.email}</div>
@@ -886,40 +894,37 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
                   </td>
                 </tr>
               </table>
-              <div style="border-top:2px solid #0f172a;margin-top:14px;padding-top:12px;">
-                <div style="font-size:15px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:0.4px;">
+              <div style="border-top:2px solid #0f172a;margin-top:14px;padding-top:14px;text-align:center;">
+                <div style="font-size:16px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:0.4px;">
                   INVOICE FOR ${params.projectName} (${params.billingMonth})
                 </div>
               </div>
             </td>
           </tr>
 
-          <!-- Client & Invoice Meta -->
+          <!-- INVOICE NO, DATE, BILLING MONTH in one proper line -->
           <tr>
-            <td style="padding:8px 26px 18px 26px;background-color:#ffffff;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #cbd5e1;border-radius:8px;">
+            <td style="padding:4px 26px 18px 26px;background-color:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:12px;color:#0f172a;">
                 <tr>
-                  <td valign="top" style="width:55%;padding:14px 16px;border-right:1px solid #e2e8f0;">
-                    <div style="font-size:10px;text-transform:uppercase;color:#475569;font-weight:700;letter-spacing:0.6px;">Billed To</div>
-                    <div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:4px;">${params.clientCompany || params.clientName}</div>
-                    <div style="font-size:12px;color:#334155;margin-top:2px;">Attention: ${params.clientName}</div>
-                    <div style="font-size:12px;color:#475569;margin-top:2px;">${params.toEmail}</div>
+                  <td align="left" style="padding:10px 4px;font-family:monospace;">
+                    <strong>INVOICE NO:</strong> ${params.invoiceNumber}
                   </td>
-                  <td valign="top" align="right" style="width:45%;padding:14px 16px;font-size:12px;color:#334155;line-height:1.6;">
-                    <div><strong>Invoice No:</strong> <span style="color:#0f172a;font-family:monospace;">${params.invoiceNumber}</span></div>
-                    <div><strong>Invoice Date:</strong> ${params.invoiceDate}</div>
-                    <div><strong>Billing Period:</strong> ${params.billingMonth}</div>
+                  <td align="center" style="padding:10px 4px;font-family:monospace;">
+                    <strong>DATE:</strong> ${params.invoiceDate}
+                  </td>
+                  <td align="right" style="padding:10px 4px;font-family:monospace;">
+                    <strong>BILLING MONTH:</strong> ${params.billingMonth}
                   </td>
                 </tr>
               </table>
 
-              <!-- Itemized Table -->
+              <!-- Itemized Table (SR, Description, Amount) -->
               <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-top:16px;border:1px solid #cbd5e1;font-size:12px;">
                 <thead>
                   <tr style="border-bottom:2px solid #0f172a;color:#0f172a;text-align:left;background-color:#ffffff;">
                     <th style="padding:10px 12px;width:48px;">SR</th>
                     <th style="padding:10px 12px;">Description</th>
-                    <th style="padding:10px 12px;">Comments</th>
                     <th style="padding:10px 12px;text-align:right;">Amount (INR)</th>
                   </tr>
                 </thead>
@@ -930,29 +935,46 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
                       <strong style="color:#0f172a;">${params.projectName}</strong>
                       <div style="font-size:11px;color:#475569;margin-top:3px;">${params.description || "IT Software Support"}</div>
                     </td>
-                    <td style="padding:12px;color:#475569;">${params.comments || "-"}</td>
                     <td style="padding:12px;text-align:right;font-weight:700;font-family:monospace;color:#0f172a;">${formattedAmt}</td>
                   </tr>
                   <tr>
-                    <td colspan="3" style="padding:12px;text-align:right;font-weight:800;color:#0f172a;">TOTAL PAYABLE:</td>
+                    <td colspan="2" style="padding:12px;text-align:right;font-weight:800;color:#0f172a;">TOTAL AMOUNT (INR):</td>
                     <td style="padding:12px;text-align:right;font-weight:800;font-size:14px;font-family:monospace;color:#0f172a;">${formattedAmt}</td>
                   </tr>
                 </tbody>
               </table>
 
+              ${params.comments ? `
+              <div style="margin-top:14px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:8px;background-color:#ffffff;font-size:12px;color:#0f172a;">
+                <strong>COMMENTS:</strong> ${params.comments}
+              </div>
+              ` : ""}
+
               ${params.bankAccountNo ? `
               <div style="margin-top:16px;padding:14px 16px;border:1px solid #cbd5e1;border-radius:8px;background-color:#ffffff;font-size:12px;color:#0f172a;">
                 <div style="font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:0.5px;margin-bottom:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">
-                  Bank Remittance Details (NEFT / RTGS / IMPS)
+                  BANK DETAILS
                 </div>
-                <table width="100%" cellspacing="0" cellpadding="0" style="font-size:12px;">
+                <table cellspacing="0" cellpadding="0" style="font-size:12px;color:#0f172a;">
                   <tr>
-                    <td style="padding:2px 0;"><strong>Account Name:</strong> ${params.bankAccountName || COMPANY_INFO.name}</td>
-                    <td style="padding:2px 0;"><strong>Account No:</strong> ${params.bankAccountNo}</td>
+                    <td style="padding:3px 16px 3px 0;font-weight:600;">Account No</td>
+                    <td style="padding:3px 8px 3px 0;font-weight:600;">:</td>
+                    <td style="padding:3px 0;font-weight:700;font-family:monospace;">${params.bankAccountNo}</td>
                   </tr>
                   <tr>
-                    <td style="padding:2px 0;"><strong>IFSC Code:</strong> ${params.bankIfsc}</td>
-                    <td style="padding:2px 0;"><strong>Branch:</strong> ${params.bankBranch || "-"}</td>
+                    <td style="padding:3px 16px 3px 0;font-weight:600;">Account Name</td>
+                    <td style="padding:3px 8px 3px 0;font-weight:600;">:</td>
+                    <td style="padding:3px 0;font-weight:700;">${params.bankAccountName || COMPANY_INFO.name}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:3px 16px 3px 0;font-weight:600;">IFSC CODE</td>
+                    <td style="padding:3px 8px 3px 0;font-weight:600;">:</td>
+                    <td style="padding:3px 0;font-weight:700;font-family:monospace;">${params.bankIfsc}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:3px 16px 3px 0;font-weight:600;">Branch</td>
+                    <td style="padding:3px 8px 3px 0;font-weight:600;">:</td>
+                    <td style="padding:3px 0;font-weight:700;">${params.bankBranch || "-"}</td>
                   </tr>
                 </table>
               </div>
@@ -960,9 +982,9 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
             </td>
           </tr>
 
-          <!-- Footer -->
+          <!-- Footer detail after line -->
           <tr>
-            <td style="padding:14px 26px;border-top:1px solid #cbd5e1;background-color:#ffffff;font-size:11px;color:#475569;">
+            <td style="padding:14px 26px;border-top:2px solid #0f172a;background-color:#ffffff;font-size:11px;color:#475569;">
               <table width="100%" cellspacing="0" cellpadding="0">
                 <tr>
                   <td align="left">

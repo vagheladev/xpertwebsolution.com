@@ -222,21 +222,21 @@ export function ProjectInvoiceModal({
         {/* ================================================================= */}
         <div id="invoice-printable-area" className="p-6 sm:p-10 print:p-6 bg-white text-black">
           
-          {/* Header row: Logo + Name + Slogan on Left | Address + Contact on Right */}
-          <div className="flex flex-wrap items-start justify-between gap-6 pb-5 border-b-2 border-slate-900">
-            <div>
-              <div className="flex items-center gap-3 mb-1.5">
-                <img
-                  src="/logo-xpertwebsolution.png"
-                  alt={COMPANY_INFO.name}
-                  className="h-11 sm:h-12 w-auto object-contain"
-                />
-              </div>
-              <div className="text-base font-extrabold text-black leading-tight">
-                {COMPANY_INFO.name}
-              </div>
-              <div className="text-xs text-slate-700 font-semibold mt-0.5">
-                Smart Web &amp; AI Innovation
+          {/* Header row: Logo + Company Name on same line (Left) | Address + Contact (Right) */}
+          <div className="flex flex-wrap items-start justify-between gap-6 pb-4 border-b-2 border-slate-900">
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo-xpertwebsolution.png"
+                alt={COMPANY_INFO.name}
+                className="h-11 sm:h-12 w-auto object-contain shrink-0"
+              />
+              <div>
+                <div className="text-lg font-extrabold text-black leading-tight">
+                  {COMPANY_INFO.name}
+                </div>
+                <div className="text-xs text-slate-700 font-semibold mt-0.5">
+                  Smart Web &amp; AI Innovation
+                </div>
               </div>
             </div>
 
@@ -252,81 +252,37 @@ export function ProjectInvoiceModal({
             </div>
           </div>
 
-          {/* Invoice Title + Meta Row */}
-          <div className="my-5 pb-4 border-b border-slate-300 flex flex-wrap items-center justify-between gap-4 bg-white text-black">
+          {/* Title centered on the page */}
+          <div className="mt-5 mb-3 text-center">
+            <h1 className="text-base sm:text-lg font-extrabold tracking-wide uppercase text-black">
+              {invoice.title || `INVOICE FOR ${invoice.billing_month}`}
+            </h1>
+          </div>
+
+          {/* INVOICE NO, DATE, BILLING MONTH in one proper line */}
+          <div className="mb-5 py-2.5 px-4 border-y border-slate-300 flex flex-wrap items-center justify-between gap-4 text-xs font-mono bg-white text-black">
             <div>
-              <h1 className="text-base sm:text-lg font-extrabold tracking-wide uppercase text-black">
-                {invoice.title || `INVOICE FOR ${invoice.billing_month}`}
-              </h1>
+              <span className="font-semibold text-slate-700">INVOICE NO:</span>{" "}
+              <strong className="text-black font-bold">{invoice.invoice_number}</strong>
             </div>
-            <div className="text-right text-xs font-mono space-y-0.5">
-              <div>
-                <span className="font-semibold text-slate-700">INVOICE NO:</span>{" "}
-                <strong className="text-black font-bold">{invoice.invoice_number}</strong>
-              </div>
-              <div>
-                <span className="font-semibold text-slate-700">DATE:</span>{" "}
-                <strong className="text-black">{formatDateDisplay(invoice.invoice_date)}</strong>
-              </div>
-              <div>
-                <span className="font-semibold text-slate-700">BILLING MONTH:</span>{" "}
-                <strong className="text-black font-bold">{invoice.billing_month}</strong>
-              </div>
+            <div>
+              <span className="font-semibold text-slate-700">DATE:</span>{" "}
+              <strong className="text-black">{formatDateDisplay(invoice.invoice_date)}</strong>
+            </div>
+            <div>
+              <span className="font-semibold text-slate-700">BILLING MONTH:</span>{" "}
+              <strong className="text-black font-bold">{invoice.billing_month}</strong>
             </div>
           </div>
 
-          {/* 2-Column Info Grid: Client Entity vs Receiver Provider */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 my-5">
-            {/* Billed To */}
-            <div className="p-4 rounded-xl bg-white border border-slate-300">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-600 mb-1 flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5" />
-                <span>Billed To</span>
-              </div>
-              <h3 className="text-sm font-extrabold text-black">
-                {invoice.client_company || invoice.client_name}
-              </h3>
-              <div className="text-xs text-slate-700 font-medium mt-1">
-                Attention: <span className="text-black font-semibold">{invoice.client_name}</span>
-              </div>
-              <div className="text-xs text-slate-700 font-mono mt-0.5">
-                Email: {invoice.client_email}
-              </div>
-              {invoice.project_title && (
-                <div className="mt-2 text-xs text-slate-700">
-                  Project: <strong className="text-black">{invoice.project_title}</strong>
-                </div>
-              )}
-            </div>
-
-            {/* Receiver Service Provider */}
-            <div className="p-4 rounded-xl bg-white border border-slate-300">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-600 mb-1 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>From / Service Provider</span>
-              </div>
-              <h3 className="text-sm font-extrabold text-black">
-                {invoice.receiver_name || "XPERT WEB SOLUTION"}
-              </h3>
-              <p className="text-xs text-slate-700 leading-relaxed mt-1">
-                {invoice.receiver_address ||
-                  "505 - VALAM HUB, THE BUSINESS HARBOUR, NEAR KAPURAI CHOWKDI, NH-8, VADODARA - 390024 GUJARAT STATE, INDIA"}
-              </p>
-              <div className="text-xs text-slate-700 font-mono mt-1">
-                {COMPANY_INFO.contactNumberDisplay} | {COMPANY_INFO.email}
-              </div>
-            </div>
-          </div>
-
-          {/* Itemized Table */}
+          {/* Itemized Table (SR, DESCRIPTION, AMOUNT) */}
           <div className="my-5 border border-slate-300 rounded-xl overflow-hidden bg-white">
             <table className="w-full text-left text-xs border-collapse bg-white">
               <thead>
                 <tr className="bg-white border-b-2 border-slate-900 text-black font-mono uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4 w-12 text-center">SR</th>
+                  <th className="py-3 px-4 w-14 text-center">SR</th>
                   <th className="py-3 px-4">DESCRIPTION</th>
-                  <th className="py-3 px-4 text-right w-36">AMOUNT (INR)</th>
-                  <th className="py-3 px-4 w-44">COMMENTS</th>
+                  <th className="py-3 px-4 text-right w-40">AMOUNT (INR)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
@@ -338,104 +294,86 @@ export function ProjectInvoiceModal({
                     </div>
                   </td>
                   <td className="py-4 px-4 text-right font-mono font-extrabold text-black text-sm">
-                    {numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className="py-4 px-4 text-slate-700 text-[11px]">
-                    {invoice.comments || "-"}
+                    ₹{numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
 
-                {/* Subtotal & Total Row */}
+                {/* Total Row */}
                 <tr className="bg-white border-t border-slate-300 font-bold">
                   <td colSpan={2} className="py-3 px-4 text-right font-mono uppercase text-xs text-black">
-                    TOTAL:
+                    TOTAL AMOUNT (INR):
                   </td>
                   <td className="py-3 px-4 text-right font-mono text-base font-extrabold text-black">
-                    {numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                  </td>
-                  <td className="py-3 px-4 text-[11px] text-slate-700 font-mono">
-                    INR
+                    ₹{numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          {/* Total Payable Box (No Background Color) */}
-          <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-white border border-slate-300 my-4">
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-600 font-bold block">
-                Total Payable Amount
-              </span>
-              <span className="text-xs text-black font-semibold">
-                {formattedAmount}
-              </span>
+          {/* Comments after Amount */}
+          {invoice.comments && (
+            <div className="my-4 p-3.5 rounded-xl bg-white border border-slate-300 text-xs text-black">
+              <strong className="uppercase font-mono">COMMENTS:</strong> {invoice.comments}
             </div>
-            <div className="text-2xl font-extrabold text-black font-mono tracking-tight">
-              {formattedAmount}
-            </div>
-          </div>
+          )}
 
-          {/* Bank Details Section (No Background Color) */}
+          {/* Bank Details Section (exact aligned colon layout from screenshot) */}
           <div className="my-5 p-5 rounded-xl bg-white border border-slate-300 text-black">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-black" />
-                <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-black">
-                  BANK REMITTANCE DETAILS (NEFT / RTGS / IMPS)
-                </h4>
-              </div>
+            <div className="pb-2.5 mb-3 border-b border-slate-200">
+              <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-black">
+                BANK DETAILS
+              </h4>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-              <div>
-                <span className="text-slate-600 block text-[11px] font-mono">Account No:</span>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="font-mono font-extrabold text-black text-sm tracking-wide">
-                    {invoice.bank_account_no || "9192000100012502"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(invoice.bank_account_no || "9192000100012502", "account")}
-                    className="p-1 rounded bg-white border border-slate-300 hover:bg-slate-50 text-black print:hidden"
-                    title="Copy Account Number"
-                  >
-                    {copiedAccount ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-slate-600 block text-[11px] font-mono">Account Name:</span>
-                <span className="font-bold text-black mt-0.5 block truncate">
-                  {invoice.bank_account_name || "VAGHELA DIPALI DHARMENDRASINH"}
-                </span>
-              </div>
-
-              <div>
-                <span className="text-slate-600 block text-[11px] font-mono">IFSC CODE:</span>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="font-mono font-extrabold text-black text-sm">
-                    {invoice.bank_ifsc || "PUNB0919200"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(invoice.bank_ifsc || "PUNB0919200", "ifsc")}
-                    className="p-1 rounded bg-white border border-slate-300 hover:bg-slate-50 text-black print:hidden"
-                    title="Copy IFSC"
-                  >
-                    {copiedIfsc ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-slate-600 block text-[11px] font-mono">Branch:</span>
-                <span className="font-bold text-black mt-0.5 block">
-                  {invoice.bank_branch || "TARSALI"}
-                </span>
-              </div>
-            </div>
+            <table className="text-xs sm:text-sm text-black border-collapse">
+              <tbody>
+                <tr>
+                  <td className="py-1 pr-4 font-semibold text-black whitespace-nowrap w-36">Account No</td>
+                  <td className="py-1 pr-2 font-semibold">:</td>
+                  <td className="py-1 font-mono font-bold text-black flex items-center gap-2">
+                    <span>{invoice.bank_account_no || "9192000100012502"}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(invoice.bank_account_no || "9192000100012502", "account")}
+                      className="p-1 rounded bg-white border border-slate-300 hover:bg-slate-50 text-black print:hidden"
+                      title="Copy Account Number"
+                    >
+                      {copiedAccount ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-1 pr-4 font-semibold text-black whitespace-nowrap">Account Name</td>
+                  <td className="py-1 pr-2 font-semibold">:</td>
+                  <td className="py-1 font-bold text-black">
+                    {invoice.bank_account_name || "VAGHELA DIPALI DHARMENDRASINH"}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-1 pr-4 font-semibold text-black whitespace-nowrap">IFSC CODE</td>
+                  <td className="py-1 pr-2 font-semibold">:</td>
+                  <td className="py-1 font-mono font-bold text-black flex items-center gap-2">
+                    <span>{invoice.bank_ifsc || "PUNB0919200"}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(invoice.bank_ifsc || "PUNB0919200", "ifsc")}
+                      className="p-1 rounded bg-white border border-slate-300 hover:bg-slate-50 text-black print:hidden"
+                      title="Copy IFSC"
+                    >
+                      {copiedIfsc ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-1 pr-4 font-semibold text-black whitespace-nowrap">Branch</td>
+                  <td className="py-1 pr-2 font-semibold">:</td>
+                  <td className="py-1 font-bold text-black">
+                    {invoice.bank_branch || "TARSALI"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           {invoice.notes && (
@@ -444,8 +382,8 @@ export function ProjectInvoiceModal({
             </div>
           )}
 
-          {/* Footer */}
-          <div className="mt-8 pt-5 border-t-2 border-slate-900 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-700">
+          {/* Footer detail after line */}
+          <div className="mt-8 pt-4 border-t-2 border-slate-900 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-700">
             <div>
               <p className="font-bold text-black">{COMPANY_INFO.name}</p>
               <p className="text-[11px]">{COMPANY_INFO.address}</p>

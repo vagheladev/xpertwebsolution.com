@@ -5,6 +5,66 @@ import { ADMIN_SESSION_COOKIE, createAdminSessionToken } from '@/lib/planner-aut
 
 const ADMIN_MASTER_KEY = process.env.ADMIN_SECURITY_KEY || 'XWS-SECURE-2026';
 
+async function isAdmin2faEnabled(): Promise<boolean> {
+  try {
+    const rows: any[] = await queryDb(
+      `SELECT setting_value FROM system_settings WHERE setting_key = 'admin_2fa_enabled' LIMIT 1`
+    );
+    if (rows && rows.length > 0) {
+      const val = String(rows[0].setting_value || '').trim().toLowerCase();
+      if (val === 'false' || val === '0' || val === 'off') return false;
+    }
+  } catch {}
+  return true;
+}
+
+function buildUserAuthResponse(user: any, message = 'Authentication successful! Welcome to XWS.') {
+  let parsedPerms = { can_view: true, can_create: true, can_update: true, can_delete: true, modules: ['*'] };
+  if (user.permissions) {
+    try {
+      parsedPerms = typeof user.permissions === 'string' ? JSON.parse(user.permissions) : user.permissions;
+    } catch {}
+  }
+
+  const response = NextResponse.json({
+    success: true,
+    requires2FA: false,
+    message,
+    user: {
+      id: user.id,
+      name: `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email,
+      firstName: user.first_name || user.email.split('@')[0],
+      lastName: user.last_name || '',
+      email: user.email,
+      mobile: user.mobile || '',
+      phone: user.mobile || '',
+      role: user.role || 'user',
+      status: user.status || 'active',
+      birthdate: user.birthdate,
+      anniversary_date: user.anniversary_date,
+      photo_url: user.photo_url || '/img/team/prog-jr-1.jpg',
+      permissions: parsedPerms,
+    },
+  });
+
+  if (user.role === 'admin') {
+    const token = createAdminSessionToken({
+      userId: user.id,
+      email: user.email,
+      name: `${user.first_name || ''} ${user.last_name || ''}`.trim() || user.email,
+    });
+    response.cookies.set(ADMIN_SESSION_COOKIE, token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+    });
+  }
+
+  return response;
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -119,7 +179,21 @@ export async function POST(req: Request) {
         );
       }
 
-      // 5. Generate 6-Digit Numeric OTP for 2FA
+      // 5. Check if Admin 2-Step Verification is enabled in Settings
+      const twoFaEnabled = await isAdmin2faEnabled();
+      if (!twoFaEnabled) {
+        await executeDb(`UPDATE users SET otp = NULL, is_verified = 1 WHERE id = ?`, [user.id]);
+        await logAudit({
+          userId: user.id,
+          userName: `${user.first_name} ${user.last_name}`,
+          action: 'ADMIN_AUTHENTICATED_DIRECT',
+          module: 'auth',
+          details: `Direct admin login without 2FA OTP for ${user.email} (2FA disabled in Settings)`,
+        });
+        return buildUserAuthResponse(user, 'Login successful! Welcome back.');
+      }
+
+      // 6. Generate 6-Digit Numeric OTP for 2FA
       const numericOtp = Math.floor(100000 + Math.random() * 900000).toString();
 
       await executeDb(
@@ -195,6 +269,18 @@ export async function POST(req: Request) {
           { success: false, message: 'Invalid credentials. Password did not match.' },
           { status: 401 }
         );
+      }
+
+      if (user.role === 'admin' && !(await isAdmin2faEnabled())) {
+        await executeDb(`UPDATE users SET otp = NULL, is_verified = 1 WHERE id = ?`, [user.id]);
+        await logAudit({
+          userId: user.id,
+          userName: `${user.first_name} ${user.last_name}`,
+          action: 'ADMIN_AUTHENTICATED_DIRECT',
+          module: 'auth',
+          details: `Direct admin login without 2FA OTP for ${user.email} (2FA disabled in Settings)`,
+        });
+        return buildUserAuthResponse(user, 'Login successful! Welcome back.');
       }
 
       // Generate 6-digit numeric OTP for 2-step verification

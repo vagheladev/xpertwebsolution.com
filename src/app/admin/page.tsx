@@ -272,6 +272,9 @@ export default function AdminDashboardPage() {
   const [editNewPassword, setEditNewPassword] = useState("");
   const [editConfirmPassword, setEditConfirmPassword] = useState("");
   const [editSecurityKey, setEditSecurityKey] = useState("XWS-SECURE-2026");
+  const [admin2faEnabled, setAdmin2faEnabled] = useState(true);
+  const [sessionTimeoutMinutes, setSessionTimeoutMinutes] = useState("10");
+  const [savingSecurityControls, setSavingSecurityControls] = useState(false);
 
   // Invoicing Settings Form State
   const [setBankAccNo, setSetBankAccNo] = useState("9192000100012502");
@@ -738,6 +741,16 @@ export default function AdminDashboardPage() {
           if (d.settings.admin_theme_color) setAdminThemeColor(d.settings.admin_theme_color);
           if (d.settings.admin_email) setEditAdminEmail(d.settings.admin_email);
           if (d.settings.admin_security_key) setEditSecurityKey(d.settings.admin_security_key);
+          if (d.settings.admin_2fa_enabled !== undefined && d.settings.admin_2fa_enabled !== "") {
+            setAdmin2faEnabled(d.settings.admin_2fa_enabled !== "false" && d.settings.admin_2fa_enabled !== "0");
+          }
+          if (d.settings.session_timeout_minutes) {
+            setSessionTimeoutMinutes(String(d.settings.session_timeout_minutes));
+            try {
+              const ms = Math.max(1, Number(d.settings.session_timeout_minutes) || 10) * 60 * 1000;
+              localStorage.setItem("xws_session_timeout_ms", String(ms));
+            } catch {}
+          }
           if (d.settings.invoice_bank_account_no) setSetBankAccNo(d.settings.invoice_bank_account_no);
           if (d.settings.invoice_bank_account_name) setSetBankAccName(d.settings.invoice_bank_account_name);
           if (d.settings.invoice_bank_ifsc) setSetBankIfsc(d.settings.invoice_bank_ifsc);
@@ -6660,6 +6673,123 @@ export default function AdminDashboardPage() {
                     </button>
                   </div>
                 </form>
+              </div>
+
+              {/* SECTION 2B: ADMIN 2-STEP VERIFICATION & SESSION TIME CONTROLS */}
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div className="pb-4 border-b border-slate-100">
+                  <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                    <span>Admin 2-Step Verification &amp; Session Timeout</span>
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Turn Admin Email OTP 2-Step Verification ON or OFF, and configure how long an idle session stays logged in.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Admin 2-Step Verification ON/OFF */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white flex items-center justify-between gap-4">
+                    <div>
+                      <div className="text-sm font-bold text-black">Admin 2-Step Verification (Email OTP)</div>
+                      <div className="text-xs text-slate-600 mt-0.5">
+                        {admin2faEnabled
+                          ? "ON — Admin login sends a 6-digit OTP code to email."
+                          : "OFF — Admin logs in directly with email and password."}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAdmin2faEnabled((v) => !v)}
+                      className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition-all shrink-0 ${
+                        admin2faEnabled
+                          ? "bg-emerald-600 text-white border-emerald-700"
+                          : "bg-slate-200 text-black border-slate-300"
+                      }`}
+                    >
+                      {admin2faEnabled ? "ON" : "OFF"}
+                    </button>
+                  </div>
+
+                  {/* Session Timeout Setting */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-sm font-bold text-black">Session Timeout (Minutes)</label>
+                      <span className="text-xs font-mono font-semibold text-slate-600">
+                        Current: {Math.max(1, Number(sessionTimeoutMinutes) || 10)} min
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="number"
+                        min={1}
+                        max={1440}
+                        value={sessionTimeoutMinutes}
+                        onChange={(e) => setSessionTimeoutMinutes(e.target.value)}
+                        className="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-bold text-black bg-white"
+                      />
+                      {[10, 30, 60, 120, 480].map((mins) => (
+                        <button
+                          key={mins}
+                          type="button"
+                          onClick={() => setSessionTimeoutMinutes(String(mins))}
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
+                            Number(sessionTimeoutMinutes) === mins
+                              ? "bg-slate-900 text-white border-slate-900"
+                              : "bg-white text-black border-slate-300 hover:bg-slate-50"
+                          }`}
+                        >
+                          {mins >= 60 ? `${mins / 60}h` : `${mins}m`}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={savingSecurityControls}
+                    onClick={async () => {
+                      setSavingSecurityControls(true);
+                      try {
+                        const mins = Math.max(1, Math.min(1440, Number(sessionTimeoutMinutes) || 10));
+                        setSessionTimeoutMinutes(String(mins));
+                        const res = await fetch("/api/admin/settings", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "update_settings",
+                            settings: {
+                              admin_2fa_enabled: admin2faEnabled ? "true" : "false",
+                              session_timeout_minutes: String(mins),
+                            },
+                            actorId: currentUser?.id,
+                            actorName: currentUser?.name || "Admin",
+                          }),
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                          try {
+                            localStorage.setItem("xws_session_timeout_ms", String(mins * 60 * 1000));
+                            window.dispatchEvent(new Event("xws-settings-updated"));
+                          } catch {}
+                          notify(`Security settings saved! 2-Step Verification: ${admin2faEnabled ? "ON" : "OFF"}, Session Time: ${mins} min.`);
+                        } else {
+                          notify(data.error || "Failed to save security settings");
+                        }
+                      } catch (err: any) {
+                        notify(err.message || "Error saving security settings");
+                      } finally {
+                        setSavingSecurityControls(false);
+                      }
+                    }}
+                    className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
+                  >
+                    {savingSecurityControls ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    <span>Save 2-Step &amp; Session Settings</span>
+                  </button>
+                </div>
               </div>
 
               {/* SECTION 3: CHANGE PASSWORD */}

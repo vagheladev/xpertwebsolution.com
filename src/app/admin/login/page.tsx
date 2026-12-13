@@ -132,6 +132,15 @@ export default function AdminLoginPage() {
         setSuccessMsg(
           data.message || `Verification Code sent to ${data.email || targetEmail}. Please enter it below.`
         );
+      } else if (data.success && data.user) {
+        try {
+          localStorage.setItem("xws_user", JSON.stringify(data.user));
+        } catch {}
+        setCurrentUser(data.user);
+        setSuccessMsg(data.message || "Authenticated! Opening Admin Command Center...");
+        setTimeout(() => {
+          router.push("/admin");
+        }, 400);
       } else {
         setErrorMsg(data.message || "Administrative access denied.");
       }
