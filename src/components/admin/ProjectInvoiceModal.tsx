@@ -23,6 +23,7 @@ import { downloadInvoicePdf } from "@/lib/downloadPdf";
 
 export interface ProjectInvoiceData {
   id?: number;
+  project_id?: number;
   invoice_number: string;
   invoice_date: string;
   billing_month: string;
@@ -115,15 +116,35 @@ export function ProjectInvoiceModal({
   };
 
   const handleSendEmail = async () => {
-    if (!invoice.id || !onResendEmail) return;
     setSendingEmail(true);
     setEmailStatusMessage(null);
     try {
-      const success = await onResendEmail(invoice.id);
-      if (success) {
-        setEmailStatusMessage(`Invoice email sent to ${invoice.client_email} (CC: ${invoice.cc_admin_email || "admin@xpertwebsolution.com"})!`);
+      if (invoice.id && onResendEmail) {
+        const success = await onResendEmail(invoice.id);
+        if (success) {
+          setEmailStatusMessage(`Invoice email & PDF sent to ${invoice.client_email}!`);
+        } else {
+          setEmailStatusMessage("Email cancelled or failed to dispatch.");
+        }
+      } else if (invoice.project_id) {
+        const res = await fetch("/api/projects/invoices", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "generate_monthly_invoice",
+            projectId: invoice.project_id,
+            customMonth: invoice.billing_month,
+            customAmount: invoice.amount,
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          setEmailStatusMessage(`Invoice generated & sent with PDF to ${invoice.client_email}!`);
+        } else {
+          setEmailStatusMessage(data.error || "Failed to send invoice email.");
+        }
       } else {
-        setEmailStatusMessage("Failed to dispatch email. Please check server logs.");
+        setEmailStatusMessage("No project linked to send this invoice.");
       }
     } catch (err: any) {
       setEmailStatusMessage(err.message || "Email error occurred.");
@@ -147,27 +168,25 @@ export function ProjectInvoiceModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {invoice.id && onResendEmail && (
-              <button
-                type="button"
-                onClick={handleSendEmail}
-                disabled={sendingEmail}
-                className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-50 text-black text-xs font-bold transition-all flex items-center gap-1.5"
-                title="Send invoice email to client and CC admin"
-              >
-                {sendingEmail ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Email Client & CC Admin</span>
-                  </>
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleSendEmail}
+              disabled={sendingEmail}
+              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition-all flex items-center gap-1.5"
+              title="Send invoice email & PDF to client"
+            >
+              {sendingEmail ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Sending...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Send to Client</span>
+                </>
+              )}
+            </button>
 
             {/* DIRECT PDF DOWNLOAD EXTRA BUTTON */}
             <button

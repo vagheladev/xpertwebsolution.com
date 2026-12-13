@@ -520,17 +520,20 @@ export function InvoicesManagerView() {
                             <span>View / PDF</span>
                           </button>
 
-                          {/* Email Quick */}
+                          {/* Send to Client */}
                           <button
                             onClick={() => handleEmailInvoiceQuick(inv)}
                             disabled={emailingId === inv.id}
-                            className="p-1 rounded bg-blue-600/10 hover:bg-blue-600/20 text-blue-400 transition-colors"
-                            title="Email to Client"
+                            className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition-colors"
+                            title="Send Invoice to Client"
                           >
                             {emailingId === inv.id ? (
                               <Loader2 className="w-3 h-3 animate-spin" />
                             ) : (
-                              <Mail className="w-3 h-3" />
+                              <>
+                                <Send className="w-3 h-3" />
+                                <span>Send to Client</span>
+                              </>
                             )}
                           </button>
 

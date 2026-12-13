@@ -4681,6 +4681,7 @@ export default function AdminDashboardPage() {
                                 const billingMonthStr = `${mName} ${now.getFullYear()}`;
                                 const clientCompany = proj.client_company || proj.client_name || "Enterprise Client";
                                 setSelectedInvoiceModal({
+                                  project_id: proj.id,
                                   invoice_number: `XWS/${mName}/PREVIEW`,
                                   invoice_date: now.toISOString().slice(0, 10),
                                   billing_month: billingMonthStr,
