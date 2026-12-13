@@ -98,6 +98,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [sessionSecondsRemaining, setSessionSecondsRemaining] = useState<number>(600);
   const loggingOutRef = useRef(false);
   const currentUserRef = useRef<RegisteredUser | null>(null);
+  const hasHydratedUserRef = useRef(false);
   currentUserRef.current = currentUser;
 
   const setCurrentUser = useCallback((user: any) => {
@@ -195,6 +196,8 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       if (savedNotifs) setNotifications(JSON.parse(savedNotifs));
     } catch (e) {
       console.error("Failed to load portal storage:", e);
+    } finally {
+      hasHydratedUserRef.current = true;
     }
   }, []);
 
@@ -230,6 +233,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   }, [teamMembers]);
 
   useEffect(() => {
+    if (!hasHydratedUserRef.current) return;
     try {
       if (currentUser) {
         localStorage.setItem("xws_user", JSON.stringify(currentUser));
