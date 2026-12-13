@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -e
+cd /var/www/xpertwebsolution.com
+echo "=== Extracting Language TopBar tarball ==="
+tar -xzvf /tmp/deploy-lang-topbar.tar.gz
+echo "=== Running Next.js build ==="
+npm run build
+echo "=== Reloading PM2 process xws (ID 0) ==="
+pm2 reload 0
+echo "=== PM2 Status ==="
+pm2 status
