@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
       `SELECT * FROM ledger_payment_modes ORDER BY mode_name ASC`
     );
     const categories: any[] = await queryDb(
-      `SELECT * FROM ledger_categories WHERE COALESCE(is_active, 1) = 1 ORDER BY category_name ASC`
+      `SELECT * FROM ledger_categories ORDER BY category_name ASC`
     );
 
     // All-time totals per payment mode (for accurate bank account current balance)
@@ -126,6 +126,7 @@ export async function GET(req: NextRequest) {
         category_name: c.category_name,
         default_type: c.default_type || 'both',
         description: c.description || '',
+        is_active: Number(c.is_active ?? 1) === 1 ? 1 : 0,
         tx_count: stat ? Number(stat.tx_count) : 0,
         total_income: stat ? Number(stat.total_income) : 0,
         total_expense: stat ? Number(stat.total_expense) : 0,
@@ -135,7 +136,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       paymentModes: enrichedModes,
-      categories: enrichedCategories,
+      categories: enrichedCategories.filter((c) => c.is_active === 1),
+      allCategories: enrichedCategories,
     });
   } catch (err: any) {
     console.error('Ledger masters GET error:', err);
@@ -350,12 +352,14 @@ export async function PUT(req: NextRequest) {
       const defaultType =
         body.default_type === 'income' || body.default_type === 'expense' ? body.default_type : 'both';
       const description = String(body.description || '').trim();
+      const nextIsActive =
+        body.is_active === undefined ? Number(existing[0].is_active ?? 1) : body.is_active ? 1 : 0;
 
       await executeDb(
         `UPDATE ledger_categories
-         SET category_name = ?, default_type = ?, description = ?
+         SET category_name = ?, default_type = ?, description = ?, is_active = ?
          WHERE id = ?`,
-        [categoryName, defaultType, description, id]
+        [categoryName, defaultType, description, nextIsActive, id]
       );
 
       if (syncTransactions && prevName && prevName !== categoryName) {

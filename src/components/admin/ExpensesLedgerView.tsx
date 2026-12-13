@@ -92,6 +92,7 @@ export interface LedgerCategory {
   category_name: string;
   default_type: "income" | "expense" | "both";
   description?: string;
+  is_active?: number;
   tx_count: number;
   total_income: number;
   total_expense: number;
@@ -189,6 +190,7 @@ export function ExpensesLedgerView({
   const [partiesLoading, setPartiesLoading] = useState(false);
   const [paymentModes, setPaymentModes] = useState<LedgerPaymentMode[]>([]);
   const [categories, setCategories] = useState<LedgerCategory[]>([]);
+  const [allCategories, setAllCategories] = useState<LedgerCategory[]>([]);
 
   // Main table filters
   const [searchPartyText, setSearchPartyText] = useState("");
@@ -282,6 +284,8 @@ export function ExpensesLedgerView({
       if (data.success) {
         if (Array.isArray(data.paymentModes)) setPaymentModes(data.paymentModes);
         if (Array.isArray(data.categories)) setCategories(data.categories);
+        if (Array.isArray(data.allCategories)) setAllCategories(data.allCategories);
+        else if (Array.isArray(data.categories)) setAllCategories(data.categories);
       }
     } catch (err) {
       console.error("Failed to fetch ledger masters:", err);
@@ -999,6 +1003,36 @@ export function ExpensesLedgerView({
     }
   };
 
+  const handleToggleCategoryStatus = async (c: LedgerCategory) => {
+    const nextActive = c.is_active === 0 ? 1 : 0;
+    try {
+      const res = await fetch("/api/admin/ledger-masters", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "category",
+          id: c.id,
+          category_name: c.category_name,
+          default_type: c.default_type,
+          description: c.description || "",
+          is_active: nextActive,
+          syncTransactions: false,
+          actorId: currentUser?.id,
+          actorName: currentUser?.name || "Admin",
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        notify(`Category "${c.category_name}" is now ${nextActive === 1 ? "Active" : "Inactive"}.`);
+        loadMasters();
+      } else {
+        notify(data.message || "Failed to update category status");
+      }
+    } catch (err: any) {
+      notify(err.message || "Error updating category status");
+    }
+  };
+
   const handleDeleteMasterCategory = async (c: LedgerCategory) => {
     if (!confirm(`Delete Category "${c.category_name}"? Existing transactions remain preserved.`)) {
       return;
@@ -1317,6 +1351,7 @@ export function ExpensesLedgerView({
           <button
             type="button"
             onClick={() => {
+              setMasterTab("payment_mode");
               resetModeForm();
               resetCategoryForm();
               setMastersModalOpen(true);
@@ -1324,7 +1359,20 @@ export function ExpensesLedgerView({
             className="px-3.5 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5 transition-colors"
           >
             <Settings2 className="w-4 h-4" />
-            <span>Modes & Categories</span>
+            <span>Modes &amp; Banks</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMasterTab("category");
+              resetCategoryForm();
+              setMastersModalOpen(true);
+            }}
+            className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+          >
+            <Tag className="w-4 h-4" />
+            <span>Add / View Categories</span>
           </button>
 
           <button
@@ -2716,7 +2764,7 @@ export function ExpensesLedgerView({
                 }`}
               >
                 <Tag className="w-4 h-4" />
-                <span>Ledger Categories ({categories.length})</span>
+                <span>All Categories ({allCategories.length})</span>
               </button>
             </div>
 
@@ -2874,17 +2922,21 @@ export function ExpensesLedgerView({
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div className="lg:col-span-7 space-y-2 max-h-[380px] overflow-y-auto pr-1">
-                  {categories.map((c) => (
+                  {(allCategories.length > 0 ? allCategories : categories).map((c) => {
+                    const isCatActive = c.is_active !== 0;
+                    return (
                     <div
                       key={c.id}
                       className={`p-3.5 rounded-2xl border flex items-start justify-between gap-3 ${
                         editingCategory?.id === c.id
                           ? "bg-amber-50/70 border-amber-400"
-                          : "bg-white border-slate-200"
+                          : isCatActive
+                          ? "bg-white border-slate-200"
+                          : "bg-slate-50 border-slate-200 opacity-75"
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-sm text-slate-900">{c.category_name}</span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -2897,6 +2949,15 @@ export function ExpensesLedgerView({
                           >
                             {c.default_type}
                           </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              isCatActive
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-slate-200 text-slate-700"
+                            }`}
+                          >
+                            {isCatActive ? "Active" : "Inactive"}
+                          </span>
                         </div>
                         {c.description && (
                           <div className="text-[11px] text-slate-500 mt-0.5">{c.description}</div>
@@ -2906,7 +2967,19 @@ export function ExpensesLedgerView({
                           {formatINR(c.total_expense)}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCategoryStatus(c)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                            isCatActive
+                              ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700"
+                              : "bg-slate-200 hover:bg-slate-300 text-black border-slate-300"
+                          }`}
+                          title={isCatActive ? "Set Inactive (hide from category list)" : "Set Active"}
+                        >
+                          {isCatActive ? "Active" : "Inactive"}
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleOpenEditCategory(c)}
@@ -2919,13 +2992,14 @@ export function ExpensesLedgerView({
                           type="button"
                           onClick={() => handleDeleteMasterCategory(c)}
                           className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
-                          title="Delete Category"
+                          title={c.tx_count > 0 ? "Mark Inactive (used in transactions)" : "Delete Category"}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <form
