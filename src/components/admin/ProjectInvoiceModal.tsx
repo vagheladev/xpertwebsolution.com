@@ -222,48 +222,57 @@ export function ProjectInvoiceModal({
         {/* ================================================================= */}
         <div id="invoice-printable-area" className="p-6 sm:p-10 print:p-6 bg-white text-black">
           
-          {/* Header row: Brand & Invoice Meta */}
-          <div className="flex flex-wrap items-start justify-between gap-6 pb-6 border-b-2 border-slate-900">
+          {/* Header row: Logo + Name + Slogan on Left | Address + Contact on Right */}
+          <div className="flex flex-wrap items-start justify-between gap-6 pb-5 border-b-2 border-slate-900">
             <div>
               <div className="flex items-center gap-3 mb-1.5">
                 <img
-                  src="/logo.png"
-                  alt="Xpert Web Solution"
-                  className="h-10 sm:h-12 w-auto object-contain"
+                  src="/logo-xpertwebsolution.png"
+                  alt={COMPANY_INFO.name}
+                  className="h-11 sm:h-12 w-auto object-contain"
                 />
               </div>
-              <div className="text-xs text-slate-700 font-medium">
-                Smart Web & AI Innovation
+              <div className="text-base font-extrabold text-black leading-tight">
+                {COMPANY_INFO.name}
               </div>
-              <div className="text-[11px] text-slate-600 font-mono mt-0.5">
-                {COMPANY_INFO.email} &bull; {COMPANY_INFO.contactNumberDisplay}
+              <div className="text-xs text-slate-700 font-semibold mt-0.5">
+                Smart Web &amp; AI Innovation
               </div>
             </div>
 
-            <div className="text-right">
-              <div className="inline-block px-3 py-1 rounded-full bg-white border border-slate-300 text-black font-mono text-xs font-bold uppercase tracking-wider mb-2">
-                INVOICE
+            <div className="text-right text-xs text-slate-700 space-y-0.5 max-w-xs">
+              <div className="font-bold text-black">Head Office</div>
+              <div>{COMPANY_INFO.address}</div>
+              <div>
+                <strong>Email:</strong> {COMPANY_INFO.email}
               </div>
-              <div className="text-xs text-slate-700 font-mono">
-                <span className="font-semibold text-black">INVOICE NO:</span>{" "}
-                <strong className="text-black font-bold text-sm">{invoice.invoice_number}</strong>
-              </div>
-              <div className="text-xs text-slate-700 font-mono mt-1">
-                <span className="font-semibold text-black">DATE:</span>{" "}
-                <strong className="text-black">{formatDateDisplay(invoice.invoice_date)}</strong>
-              </div>
-              <div className="text-xs text-slate-700 font-mono mt-0.5">
-                <span className="font-semibold text-black">BILLING MONTH:</span>{" "}
-                <strong className="text-black font-bold">{invoice.billing_month}</strong>
+              <div>
+                <strong>Phone:</strong> {COMPANY_INFO.contactNumberDisplay}
               </div>
             </div>
           </div>
 
-          {/* Clean Title Banner (No Background Color) */}
-          <div className="my-5 py-3 border-y border-slate-300 bg-white text-black text-center">
-            <h1 className="text-base sm:text-lg font-extrabold tracking-wide uppercase text-black">
-              {invoice.title || `INVOICE FOR ${invoice.billing_month}`}
-            </h1>
+          {/* Invoice Title + Meta Row */}
+          <div className="my-5 pb-4 border-b border-slate-300 flex flex-wrap items-center justify-between gap-4 bg-white text-black">
+            <div>
+              <h1 className="text-base sm:text-lg font-extrabold tracking-wide uppercase text-black">
+                {invoice.title || `INVOICE FOR ${invoice.billing_month}`}
+              </h1>
+            </div>
+            <div className="text-right text-xs font-mono space-y-0.5">
+              <div>
+                <span className="font-semibold text-slate-700">INVOICE NO:</span>{" "}
+                <strong className="text-black font-bold">{invoice.invoice_number}</strong>
+              </div>
+              <div>
+                <span className="font-semibold text-slate-700">DATE:</span>{" "}
+                <strong className="text-black">{formatDateDisplay(invoice.invoice_date)}</strong>
+              </div>
+              <div>
+                <span className="font-semibold text-slate-700">BILLING MONTH:</span>{" "}
+                <strong className="text-black font-bold">{invoice.billing_month}</strong>
+              </div>
+            </div>
           </div>
 
           {/* 2-Column Info Grid: Client Entity vs Receiver Provider */}
@@ -435,19 +444,22 @@ export function ProjectInvoiceModal({
             </div>
           )}
 
-          {/* Signatory Row */}
-          <div className="mt-8 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
+          {/* Footer */}
+          <div className="mt-8 pt-5 border-t-2 border-slate-900 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-700">
             <div>
-              <p className="font-bold text-black">XPERT WEB SOLUTION</p>
-              <p className="text-[11px]">{COMPANY_INFO.email}</p>
+              <p className="font-bold text-black">{COMPANY_INFO.name}</p>
+              <p className="text-[11px]">{COMPANY_INFO.address}</p>
+              <p className="text-[11px]">
+                Email: {COMPANY_INFO.email} &bull; Phone: {COMPANY_INFO.contactNumberDisplay}
+              </p>
             </div>
 
             <div className="text-right">
-              <div className="inline-block border border-slate-300 px-3 py-2 rounded-xl text-center">
+              <div className="inline-block border border-slate-300 px-4 py-2 rounded-xl text-center">
                 <span className="text-[10px] font-mono font-bold text-black block uppercase">
                   AUTHORIZED SIGNATORY
                 </span>
-                <span className="text-xs font-bold text-black">XPERT WEB SOLUTION</span>
+                <span className="text-xs font-bold text-black">{COMPANY_INFO.name}</span>
               </div>
             </div>
           </div>

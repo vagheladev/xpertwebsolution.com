@@ -852,80 +852,136 @@ export interface InvoiceEmailParams {
 
 export async function sendInvoiceEmail(params: InvoiceEmailParams) {
   const config = await getSmtpConfig();
-  const subject = `Invoice ${params.invoiceNumber} for ${params.projectName} - ${COMPANY_INFO.name}`;
+  const subject = `Invoice ${params.invoiceNumber} (${params.billingMonth}) - ${COMPANY_INFO.name}`;
+  const formattedAmt = `₹${Number(params.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.xpertwebsolution.com").replace(/\/+$/, "");
 
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 650px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-      <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 28px 32px;">
-        <h1 style="margin: 0; font-size: 20px; font-weight: 700; color: #ffffff;">${COMPANY_INFO.name}</h1>
-        <p style="margin: 4px 0 0; font-size: 13px; color: #94a3b8;">Commercial Invoice & Payment Advice</p>
-      </div>
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+</head>
+<body style="margin:0;padding:16px 0;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#ffffff;">
+    <tr>
+      <td align="center" style="padding:8px 12px;">
+        <table role="presentation" width="90%" cellspacing="0" cellpadding="0" style="width:90%;max-width:920px;background-color:#ffffff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;">
+          <!-- Header: Logo + Name + Slogan on Left | Address + Contact on Right -->
+          <tr>
+            <td style="padding:22px 26px 14px 26px;background-color:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="left" valign="top" style="width:54%;">
+                    <img src="${siteUrl}/logo-xpertwebsolution.png" alt="${COMPANY_INFO.name}" style="height:42px;width:auto;display:block;margin-bottom:6px;" />
+                    <div style="font-size:17px;font-weight:800;color:#0f172a;line-height:1.2;">${COMPANY_INFO.name}</div>
+                    <div style="font-size:11px;font-weight:600;color:#475569;margin-top:2px;">Smart Web &amp; AI Innovation</div>
+                  </td>
+                  <td align="right" valign="top" style="width:46%;font-size:11px;line-height:1.5;color:#334155;">
+                    <div style="font-weight:700;color:#0f172a;">Head Office</div>
+                    <div>${COMPANY_INFO.address}</div>
+                    <div><strong>Email:</strong> ${COMPANY_INFO.email}</div>
+                    <div><strong>Phone:</strong> ${COMPANY_INFO.contactNumberDisplay}</div>
+                  </td>
+                </tr>
+              </table>
+              <div style="border-top:2px solid #0f172a;margin-top:14px;padding-top:12px;">
+                <div style="font-size:15px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:0.4px;">
+                  INVOICE FOR ${params.projectName} (${params.billingMonth})
+                </div>
+              </div>
+            </td>
+          </tr>
 
-      <div style="padding: 32px;">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 24px;">
-          <div>
-            <p style="margin: 0; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700;">Invoiced To</p>
-            <p style="margin: 4px 0 0; font-size: 15px; font-weight: 700; color: #0f172a;">${params.clientName}</p>
-            ${params.clientCompany ? `<p style="margin: 2px 0 0; font-size: 13px; color: #475569;">${params.clientCompany}</p>` : ""}
-            ${params.receiverAddress ? `<p style="margin: 2px 0 0; font-size: 12px; color: #64748b;">${params.receiverAddress}</p>` : ""}
-          </div>
-          <div style="text-align: right;">
-            <p style="margin: 0; font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700;">Invoice No</p>
-            <p style="margin: 4px 0 0; font-size: 15px; font-weight: 700; color: #2563eb;">${params.invoiceNumber}</p>
-            <p style="margin: 2px 0 0; font-size: 12px; color: #64748b;">Date: ${params.invoiceDate}</p>
-            <p style="margin: 2px 0 0; font-size: 12px; color: #64748b;">Period: ${params.billingMonth}</p>
-          </div>
-        </div>
+          <!-- Client & Invoice Meta -->
+          <tr>
+            <td style="padding:8px 26px 18px 26px;background-color:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #cbd5e1;border-radius:8px;">
+                <tr>
+                  <td valign="top" style="width:55%;padding:14px 16px;border-right:1px solid #e2e8f0;">
+                    <div style="font-size:10px;text-transform:uppercase;color:#475569;font-weight:700;letter-spacing:0.6px;">Billed To</div>
+                    <div style="font-size:14px;font-weight:800;color:#0f172a;margin-top:4px;">${params.clientCompany || params.clientName}</div>
+                    <div style="font-size:12px;color:#334155;margin-top:2px;">Attention: ${params.clientName}</div>
+                    <div style="font-size:12px;color:#475569;margin-top:2px;">${params.toEmail}</div>
+                  </td>
+                  <td valign="top" align="right" style="width:45%;padding:14px 16px;font-size:12px;color:#334155;line-height:1.6;">
+                    <div><strong>Invoice No:</strong> <span style="color:#0f172a;font-family:monospace;">${params.invoiceNumber}</span></div>
+                    <div><strong>Invoice Date:</strong> ${params.invoiceDate}</div>
+                    <div><strong>Billing Period:</strong> ${params.billingMonth}</div>
+                  </td>
+                </tr>
+              </table>
 
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 13px;">
-          <thead>
-            <tr style="border-bottom: 2px solid #e2e8f0; color: #475569; text-align: left;">
-              <th style="padding: 10px 0;">Description</th>
-              <th style="padding: 10px 0; text-align: right;">Amount (INR)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="border-bottom: 1px solid #f1f5f9;">
-              <td style="padding: 12px 0;">
-                <strong>${params.projectName}</strong>
-                <p style="margin: 4px 0 0; font-size: 12px; color: #64748b;">${params.description || "IT Software Engineering & Retainer SLA"}</p>
-              </td>
-              <td style="padding: 12px 0; text-align: right; font-weight: 700; font-family: monospace;">
-                ₹${Number(params.amount).toLocaleString()}
-              </td>
-            </tr>
-          </tbody>
+              <!-- Itemized Table -->
+              <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin-top:16px;border:1px solid #cbd5e1;font-size:12px;">
+                <thead>
+                  <tr style="border-bottom:2px solid #0f172a;color:#0f172a;text-align:left;background-color:#ffffff;">
+                    <th style="padding:10px 12px;width:48px;">SR</th>
+                    <th style="padding:10px 12px;">Description</th>
+                    <th style="padding:10px 12px;">Comments</th>
+                    <th style="padding:10px 12px;text-align:right;">Amount (INR)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:12px;font-weight:700;">1</td>
+                    <td style="padding:12px;">
+                      <strong style="color:#0f172a;">${params.projectName}</strong>
+                      <div style="font-size:11px;color:#475569;margin-top:3px;">${params.description || "IT Software Support"}</div>
+                    </td>
+                    <td style="padding:12px;color:#475569;">${params.comments || "-"}</td>
+                    <td style="padding:12px;text-align:right;font-weight:700;font-family:monospace;color:#0f172a;">${formattedAmt}</td>
+                  </tr>
+                  <tr>
+                    <td colspan="3" style="padding:12px;text-align:right;font-weight:800;color:#0f172a;">TOTAL PAYABLE:</td>
+                    <td style="padding:12px;text-align:right;font-weight:800;font-size:14px;font-family:monospace;color:#0f172a;">${formattedAmt}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              ${params.bankAccountNo ? `
+              <div style="margin-top:16px;padding:14px 16px;border:1px solid #cbd5e1;border-radius:8px;background-color:#ffffff;font-size:12px;color:#0f172a;">
+                <div style="font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:0.5px;margin-bottom:8px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">
+                  Bank Remittance Details (NEFT / RTGS / IMPS)
+                </div>
+                <table width="100%" cellspacing="0" cellpadding="0" style="font-size:12px;">
+                  <tr>
+                    <td style="padding:2px 0;"><strong>Account Name:</strong> ${params.bankAccountName || COMPANY_INFO.name}</td>
+                    <td style="padding:2px 0;"><strong>Account No:</strong> ${params.bankAccountNo}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:2px 0;"><strong>IFSC Code:</strong> ${params.bankIfsc}</td>
+                    <td style="padding:2px 0;"><strong>Branch:</strong> ${params.bankBranch || "-"}</td>
+                  </tr>
+                </table>
+              </div>
+              ` : ""}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:14px 26px;border-top:1px solid #cbd5e1;background-color:#ffffff;font-size:11px;color:#475569;">
+              <table width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td align="left">
+                    <strong style="color:#0f172a;">${COMPANY_INFO.name}</strong> &bull; ${COMPANY_INFO.address}<br/>
+                    Email: ${COMPANY_INFO.email} &bull; Phone: ${COMPANY_INFO.contactNumberDisplay}
+                  </td>
+                  <td align="right" style="color:#0f172a;font-weight:700;">
+                    Authorized Signatory
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
         </table>
-
-        <div style="text-align: right; margin-bottom: 24px;">
-          <p style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">
-            Total Payable: <span style="color: #2563eb; font-family: monospace;">₹${Number(params.amount).toLocaleString()}</span>
-          </p>
-        </div>
-
-        ${params.bankAccountNo ? `
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 24px; font-size: 12px;">
-          <p style="margin: 0 0 8px; font-weight: 700; color: #0f172a;">Bank Remittance Details</p>
-          <p style="margin: 2px 0;"><strong>Account Name:</strong> ${params.bankAccountName || COMPANY_INFO.name}</p>
-          <p style="margin: 2px 0;"><strong>Account Number:</strong> ${params.bankAccountNo}</p>
-          <p style="margin: 2px 0;"><strong>IFSC Code:</strong> ${params.bankIfsc}</p>
-          ${params.bankBranch ? `<p style="margin: 2px 0;"><strong>Branch:</strong> ${params.bankBranch}</p>` : ""}
-        </div>
-        ` : ""}
-
-        ${params.comments ? `
-        <p style="margin: 0 0 16px; font-size: 12px; color: #64748b; font-style: italic;">
-          Note: ${params.comments}
-        </p>
-        ` : ""}
-
-        <div style="border-top: 1px solid #e2e8f0; padding-top: 16px; font-size: 11px; color: #94a3b8; text-align: center;">
-          <p style="margin: 0;">${COMPANY_INFO.name} • ${COMPANY_INFO.address}</p>
-          <p style="margin: 4px 0 0;">Email: ${COMPANY_INFO.email} • Ph: ${COMPANY_INFO.contactNumberDisplay}</p>
-        </div>
-      </div>
-    </div>
-  `;
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
   try {
     const result = await sendMailWithFailover({

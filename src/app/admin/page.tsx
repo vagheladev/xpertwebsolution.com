@@ -244,6 +244,9 @@ export default function AdminDashboardPage() {
   const [invoiceCustomComments, setInvoiceCustomComments] = useState("Monthly IT Software Support & Maintenance Retainer SLA");
   const [generatingInvoice, setGeneratingInvoice] = useState(false);
   const [runningCron, setRunningCron] = useState(false);
+  const [invoiceFilterYear, setInvoiceFilterYear] = useState<string>("ALL");
+  const [invoiceFilterMonth, setInvoiceFilterMonth] = useState<string>("ALL");
+  const [invoiceFilterClient, setInvoiceFilterClient] = useState<string>("ALL");
 
   // Top Menu, User Profile & Notifications State
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -4643,153 +4646,248 @@ export default function AdminDashboardPage() {
               {/* ============================================================= */}
               {/* SECTION: MONTHLY IT SUPPORT INVOICES & REDESIGNED PDF ARCHIVE */}
               {/* ============================================================= */}
-              <div className="rounded-3xl bg-slate-900/60 border border-slate-800 p-6 sm:p-8 shadow-xl mt-8">
-                <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
-                  <div>
-                    <h3 className="text-base sm:text-lg font-bold text-black flex items-center gap-2">
-                      <Receipt className="w-5 h-5 text-emerald-400" />
-                      <span>Monthly IT Support Invoices & PDF Archive</span>
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Auto-generated monthly tax invoices. Each invoice is dispatched to the client email and CCed to admin@xpertwebsolution.com.
-                    </p>
-                  </div>
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm mt-8 text-black">
+                {(() => {
+                  const invYears = Array.from(
+                    new Set(
+                      projectInvoicesList
+                        .map((i) => {
+                          const m = String(i.billing_month || "").match(/\b(20\d{2})\b/);
+                          if (m) return m[1];
+                          const d = i.invoice_date ? new Date(i.invoice_date) : null;
+                          return d && !isNaN(d.getTime()) ? String(d.getFullYear()) : "";
+                        })
+                        .filter(Boolean)
+                    )
+                  ).sort((a, b) => Number(b) - Number(a));
 
-                  <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-mono">
-                      Total Invoices: <strong>{projectInvoicesList.length}</strong>
-                    </span>
-                  </div>
-                </div>
+                  const invClients = Array.from(
+                    new Set(
+                      projectInvoicesList
+                        .map((i) => String(i.client_company || i.client_name || "").trim())
+                        .filter(Boolean)
+                    )
+                  ).sort();
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-800 text-slate-400 font-mono text-[11px]">
-                        <th className="pb-3 px-3">Invoice No.</th>
-                        <th className="pb-3 px-3">Client Entity / Project</th>
-                        <th className="pb-3 px-3">Billing Month</th>
-                        <th className="pb-3 px-3">Invoice Date</th>
-                        <th className="pb-3 px-3">Amount (INR)</th>
-                        <th className="pb-3 px-3">Status</th>
-                        <th className="pb-3 px-3">Email Notification</th>
-                        <th className="pb-3 px-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/60">
-                      {projectInvoicesList.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} className="py-8 text-center text-slate-500 font-mono text-xs">
-                            No monthly invoices generated yet. Click "Generate Invoice" on any monthly project or run the auto-generator.
-                          </td>
-                        </tr>
-                      ) : (
-                        projectInvoicesList.map((inv) => (
-                          <tr key={inv.id} className="hover:bg-slate-800/30 transition-colors">
-                            <td className="py-3.5 px-3 font-mono font-extrabold text-blue-400">
-                              {inv.invoice_number}
-                            </td>
-                            <td className="py-3.5 px-3">
-                              <div className="font-bold text-black">
-                                {inv.client_company || inv.client_name}
-                              </div>
-                              <div className="text-[11px] text-slate-400 truncate max-w-xs">
-                                {inv.project_title || inv.title}
-                              </div>
-                            </td>
-                            <td className="py-3.5 px-3">
-                              <span className="px-2 py-0.5 rounded bg-indigo-950/80 text-indigo-300 border border-indigo-900 font-mono font-semibold text-[11px]">
-                                {inv.billing_month}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-3 text-slate-300 font-mono">
-                              {new Date(inv.invoice_date).toLocaleDateString()}
-                            </td>
-                            <td className="py-3.5 px-3 font-mono font-extrabold text-emerald-400 text-sm">
-                              ₹{Number(inv.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                            </td>
-                            <td className="py-3.5 px-3">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleUpdateInvoiceStatus(
-                                    inv.id,
-                                    inv.status === "paid" ? "sent" : "paid"
-                                  )
-                                }
-                                className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all ${
-                                  inv.status === "paid"
-                                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                                    : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-                                }`}
-                                title="Click to toggle Paid / Sent"
-                              >
-                                {inv.status}
-                              </button>
-                            </td>
-                            <td className="py-3.5 px-3 text-slate-400 text-[11px]">
-                              <div className="flex items-center gap-1 text-emerald-400 font-mono">
-                                <CheckCircle2 className="w-3 h-3" />
-                                <span>Sent to Client & CC Admin</span>
-                              </div>
-                              <div className="text-[10px] text-slate-500 font-mono truncate max-w-[160px]">
-                                {inv.client_email}
-                              </div>
-                            </td>
-                            <td className="py-3.5 px-3 text-right">
-                              <div className="flex items-center justify-end gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedInvoiceModal(inv)}
-                                  className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-black font-bold text-xs shadow-sm flex items-center gap-1 transition-all"
-                                  title="View and print redesigned invoice"
-                                >
-                                  <FileText className="w-3.5 h-3.5" />
-                                  <span>View PDF</span>
-                                </button>
+                  const MONTHS = [
+                    "JANUARY",
+                    "FEBRUARY",
+                    "MARCH",
+                    "APRIL",
+                    "MAY",
+                    "JUNE",
+                    "JULY",
+                    "AUGUST",
+                    "SEPTEMBER",
+                    "OCTOBER",
+                    "NOVEMBER",
+                    "DECEMBER",
+                  ];
 
-                                {/* DIRECT PDF DOWNLOAD EXTRA BUTTON */}
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedInvoiceModal(inv);
-                                    setTimeout(async () => {
-                                      const safeNum = (inv.invoice_number || "INV").replace(/[^a-zA-Z0-9_-]/g, "-");
-                                      await downloadInvoicePdf("invoice-printable-area", `Tax-Invoice-${safeNum}.pdf`);
-                                    }, 250);
-                                  }}
-                                  className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-black font-bold text-xs shadow-md shadow-emerald-500/20 flex items-center gap-1 transition-all"
-                                  title="Directly download invoice as PDF file"
-                                >
-                                  <Download className="w-3.5 h-3.5" />
-                                  <span>Download PDF</span>
-                                </button>
+                  const filteredInvoices = projectInvoicesList.filter((inv) => {
+                    const bMonth = String(inv.billing_month || "").toUpperCase();
+                    const d = inv.invoice_date ? new Date(inv.invoice_date) : null;
+                    const invYear =
+                      (bMonth.match(/\b(20\d{2})\b/)?.[1]) ||
+                      (d && !isNaN(d.getTime()) ? String(d.getFullYear()) : "");
+                    const invClient = String(inv.client_company || inv.client_name || "").trim();
+                    if (invoiceFilterYear !== "ALL" && invYear !== invoiceFilterYear) return false;
+                    if (invoiceFilterMonth !== "ALL" && !bMonth.includes(invoiceFilterMonth)) return false;
+                    if (invoiceFilterClient !== "ALL" && invClient !== invoiceFilterClient) return false;
+                    return true;
+                  });
 
-                                <button
-                                  type="button"
-                                  onClick={() => handleResendInvoiceEmail(inv.id)}
-                                  className="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 hover:text-blue-300 transition-colors"
-                                  title="Resend invoice email to client and CC admin"
-                                >
-                                  <Mail className="w-3.5 h-3.5" />
-                                </button>
+                  const filteredTotalAmount = filteredInvoices.reduce(
+                    (sum, inv) => sum + Number(inv.amount || 0),
+                    0
+                  );
 
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteInvoice(inv.id)}
-                                  className="p-1.5 rounded-xl bg-slate-800 hover:bg-rose-900/40 text-slate-400 hover:text-rose-400 transition-colors"
-                                  title="Delete invoice record"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                  return (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-200">
+                        <div>
+                          <h3 className="text-base sm:text-lg font-bold text-black flex items-center gap-2">
+                            <Receipt className="w-5 h-5 text-emerald-600" />
+                            <span>Monthly &amp; Year-Wise Invoices</span>
+                          </h3>
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            Manage client invoices month-wise &amp; year-wise, preview clean PDF, and send directly to the client.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={invoiceFilterYear}
+                            onChange={(e) => setInvoiceFilterYear(e.target.value)}
+                            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-black"
+                          >
+                            <option value="ALL">All Years</option>
+                            {invYears.map((y) => (
+                              <option key={y} value={y}>
+                                {y}
+                              </option>
+                            ))}
+                          </select>
+
+                          <select
+                            value={invoiceFilterMonth}
+                            onChange={(e) => setInvoiceFilterMonth(e.target.value)}
+                            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-black"
+                          >
+                            <option value="ALL">All Months</option>
+                            {MONTHS.map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+
+                          <select
+                            value={invoiceFilterClient}
+                            onChange={(e) => setInvoiceFilterClient(e.target.value)}
+                            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-black max-w-[200px]"
+                          >
+                            <option value="ALL">All Companies / Clients</option>
+                            {invClients.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+
+                          <span className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-black text-xs font-mono">
+                            {filteredInvoices.length} Invoices &bull; ₹{filteredTotalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="border-b-2 border-slate-900 text-black font-mono text-[11px]">
+                              <th className="pb-3 px-3">Invoice No.</th>
+                              <th className="pb-3 px-3">Client Company / Project</th>
+                              <th className="pb-3 px-3">Billing Month</th>
+                              <th className="pb-3 px-3">Invoice Date</th>
+                              <th className="pb-3 px-3">Amount (INR)</th>
+                              <th className="pb-3 px-3">Status</th>
+                              <th className="pb-3 px-3">Client Email</th>
+                              <th className="pb-3 px-3 text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {filteredInvoices.length === 0 ? (
+                              <tr>
+                                <td colSpan={8} className="py-8 text-center text-slate-500 font-mono text-xs">
+                                  No invoices match the selected Year / Month / Company filter. Click &quot;Generate Invoice&quot; on any monthly project or &quot;Auto-Generate Monthly Invoices&quot;.
+                                </td>
+                              </tr>
+                            ) : (
+                              filteredInvoices.map((inv) => (
+                                <tr key={inv.id} className="hover:bg-slate-50 transition-colors">
+                                  <td className="py-3.5 px-3 font-mono font-extrabold text-black">
+                                    {inv.invoice_number}
+                                  </td>
+                                  <td className="py-3.5 px-3">
+                                    <div className="font-bold text-black">
+                                      {inv.client_company || inv.client_name}
+                                    </div>
+                                    <div className="text-[11px] text-slate-600 truncate max-w-xs">
+                                      {inv.project_title || inv.title}
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-3">
+                                    <span className="px-2 py-0.5 rounded bg-white text-black border border-slate-300 font-mono font-semibold text-[11px]">
+                                      {inv.billing_month}
+                                    </span>
+                                  </td>
+                                  <td className="py-3.5 px-3 text-slate-700 font-mono">
+                                    {new Date(inv.invoice_date).toLocaleDateString("en-IN")}
+                                  </td>
+                                  <td className="py-3.5 px-3 font-mono font-extrabold text-black text-sm">
+                                    ₹{Number(inv.amount).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  </td>
+                                  <td className="py-3.5 px-3">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdateInvoiceStatus(
+                                          inv.id,
+                                          inv.status === "paid" ? "sent" : "paid"
+                                        )
+                                      }
+                                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase transition-all border ${
+                                        inv.status === "paid"
+                                          ? "bg-emerald-50 text-emerald-900 border-emerald-300"
+                                          : "bg-slate-50 text-black border-slate-300"
+                                      }`}
+                                      title="Click to toggle Paid / Sent"
+                                    >
+                                      {inv.status}
+                                    </button>
+                                  </td>
+                                  <td className="py-3.5 px-3 text-slate-700 text-[11px]">
+                                    <div className="text-xs font-medium text-black truncate max-w-[180px]">
+                                      {inv.client_email}
+                                    </div>
+                                  </td>
+                                  <td className="py-3.5 px-3 text-right">
+                                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedInvoiceModal(inv)}
+                                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-black font-bold text-xs flex items-center gap-1 transition-all"
+                                        title="View and print invoice"
+                                      >
+                                        <FileText className="w-3.5 h-3.5" />
+                                        <span>View PDF</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedInvoiceModal(inv);
+                                          setTimeout(async () => {
+                                            const safeNum = (inv.invoice_number || "INV").replace(/[^a-zA-Z0-9_-]/g, "-");
+                                            await downloadInvoicePdf("invoice-printable-area", `Tax-Invoice-${safeNum}.pdf`);
+                                          }, 250);
+                                        }}
+                                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-black font-bold text-xs flex items-center gap-1 transition-all"
+                                        title="Download invoice PDF"
+                                      >
+                                        <Download className="w-3.5 h-3.5" />
+                                        <span>PDF</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleResendInvoiceEmail(inv.id)}
+                                        className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center gap-1 transition-colors"
+                                        title="Send formatted invoice email to client"
+                                      >
+                                        <Send className="w-3.5 h-3.5" />
+                                        <span>Send to Client</span>
+                                      </button>
+
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteInvoice(inv.id)}
+                                        className="p-1.5 rounded-xl bg-white border border-slate-300 hover:bg-rose-50 text-rose-600 transition-colors"
+                                        title="Delete invoice record"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
           )}
