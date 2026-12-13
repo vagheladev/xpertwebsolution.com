@@ -1486,6 +1486,32 @@ export default function AdminDashboardPage() {
   };
 
   // Invoicing & PDF Handlers
+  const getMonthlyBillingDaysLeft = (proj: any): number => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    if (proj?.next_invoice_date) {
+      const nextD = new Date(proj.next_invoice_date);
+      if (!isNaN(nextD.getTime())) {
+        nextD.setHours(0, 0, 0, 0);
+        const diff = Math.ceil((nextD.getTime() - today.getTime()) / 86400000);
+        return Math.max(0, diff);
+      }
+    }
+
+    const billingDay = Math.max(1, Math.min(31, Number(proj?.monthly_billing_day || 30)));
+    const y = today.getFullYear();
+    const m = today.getMonth();
+    const lastDayThisMonth = new Date(y, m + 1, 0).getDate();
+    const target = new Date(y, m, Math.min(billingDay, lastDayThisMonth));
+    if (target.getTime() < today.getTime()) {
+      const lastDayNextMonth = new Date(y, m + 2, 0).getDate();
+      const nextTarget = new Date(y, m + 1, Math.min(billingDay, lastDayNextMonth));
+      return Math.max(0, Math.ceil((nextTarget.getTime() - today.getTime()) / 86400000));
+    }
+    return Math.max(0, Math.ceil((target.getTime() - today.getTime()) / 86400000));
+  };
+
   const handleOpenGenerateInvoiceModal = (proj: any) => {
     setTargetProjectForInvoice(proj);
     const now = new Date();
@@ -4622,7 +4648,7 @@ export default function AdminDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleOpenGenerateInvoiceModal(proj)}
-                              className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1"
                             >
                               <FileText className="w-3 h-3" />
                               <span>Generate Invoice</span>
@@ -8874,7 +8900,37 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <form onSubmit={handleGenerateMonthlyInvoice} className="space-y-4">
+            {(() => {
+              const isMonthlyProj = targetProjectForInvoice.budget_type === "monthly";
+              const daysLeft = isMonthlyProj ? getMonthlyBillingDaysLeft(targetProjectForInvoice) : 0;
+              if (isMonthlyProj && daysLeft > 0) {
+                return (
+                  <div className="space-y-4">
+                    <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-300 text-center space-y-1">
+                      <div className="text-2xl font-extrabold text-emerald-800">
+                        {daysLeft} {daysLeft === 1 ? "Day" : "Days"} Left
+                      </div>
+                      <div className="text-xs font-semibold text-black">
+                        Next monthly invoice generation is scheduled on Day {targetProjectForInvoice.monthly_billing_day || 30}
+                        {targetProjectForInvoice.next_invoice_date
+                          ? ` (${new Date(targetProjectForInvoice.next_invoice_date).toLocaleDateString("en-IN")})`
+                          : ""}.
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setGenerateInvoiceModalOpen(false)}
+                        className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-black hover:bg-slate-50"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <form onSubmit={handleGenerateMonthlyInvoice} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-black mb-1">
                   Billing Month (e.g. APRIL 2026) *
@@ -8949,6 +9005,8 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
             </form>
+              );
+            })()}
           </div>
         </div>
       )}

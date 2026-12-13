@@ -5,6 +5,12 @@ import { ensureLedgerSchema } from '@/lib/ledgerParties';
 export async function GET(req: NextRequest) {
   try {
     await ensureLedgerSchema();
+    try {
+      const cols: any[] = await queryDb(`SHOW COLUMNS FROM ledger_categories LIKE 'is_active'`);
+      if (cols.length === 0) {
+        await executeDb(`ALTER TABLE ledger_categories ADD COLUMN is_active TINYINT(1) DEFAULT 1`);
+      }
+    } catch {}
 
     const { searchParams } = new URL(req.url);
     const fromDate = (searchParams.get('from') || '').trim();
@@ -15,7 +21,7 @@ export async function GET(req: NextRequest) {
       `SELECT * FROM ledger_payment_modes ORDER BY mode_name ASC`
     );
     const categories: any[] = await queryDb(
-      `SELECT * FROM ledger_categories ORDER BY category_name ASC`
+      `SELECT * FROM ledger_categories WHERE COALESCE(is_active, 1) = 1 ORDER BY category_name ASC`
     );
 
     // All-time totals per payment mode (for accurate bank account current balance)
@@ -191,10 +197,24 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, message: 'Category name is required' }, { status: 400 });
       }
       const dup: any[] = await queryDb(
-        `SELECT id FROM ledger_categories WHERE LOWER(category_name) = LOWER(?) LIMIT 1`,
+        `SELECT id, COALESCE(is_active, 1) AS is_active FROM ledger_categories WHERE LOWER(category_name) = LOWER(?) LIMIT 1`,
         [categoryName]
       );
       if (dup.length > 0) {
+        if (Number(dup[0].is_active) === 0) {
+          const defaultType =
+            body.default_type === 'income' || body.default_type === 'expense' ? body.default_type : 'both';
+          const description = String(body.description || '').trim();
+          await executeDb(
+            `UPDATE ledger_categories SET is_active = 1, default_type = ?, description = ? WHERE id = ?`,
+            [defaultType, description, dup[0].id]
+          );
+          return NextResponse.json({
+            success: true,
+            id: dup[0].id,
+            message: `Category "${categoryName}" reactivated successfully`,
+          });
+        }
         return NextResponse.json({ success: false, message: `Category "${categoryName}" already exists` }, { status: 409 });
       }
 
@@ -403,6 +423,42 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'Record not found' }, { status: 404 });
     }
     const label = rows[0].name;
+
+    if (kind === 'category') {
+      try {
+        const cols: any[] = await queryDb(`SHOW COLUMNS FROM ledger_categories LIKE 'is_active'`);
+        if (cols.length === 0) {
+          await executeDb(`ALTER TABLE ledger_categories ADD COLUMN is_active TINYINT(1) DEFAULT 1`);
+        }
+      } catch {}
+
+      const usedTx: any[] = await queryDb(
+        `SELECT COUNT(*) AS cnt FROM expenses_income WHERE LOWER(TRIM(category)) = LOWER(?)`,
+        [label]
+      );
+      const usedParties: any[] = await queryDb(
+        `SELECT COUNT(*) AS cnt FROM ledger_parties WHERE LOWER(TRIM(default_category)) = LOWER(?)`,
+        [label]
+      );
+      const usageCount = Number(usedTx[0]?.cnt || 0) + Number(usedParties[0]?.cnt || 0);
+
+      if (usageCount > 0) {
+        await executeDb(`UPDATE ledger_categories SET is_active = 0 WHERE id = ?`, [id]);
+        await logAudit({
+          userId: body.actorId,
+          userName: body.actorName || 'Admin',
+          action: 'INACTIVATE_CATEGORY',
+          module: table,
+          recordId: id,
+          details: `Marked category "${label}" inactive because it is used in ${usageCount} record(s)`,
+        });
+        return NextResponse.json({
+          success: true,
+          inactivated: true,
+          message: `Category "${label}" is already used (${usageCount} record(s)), so it was set to Inactive and hidden from categories.`,
+        });
+      }
+    }
 
     await executeDb(`DELETE FROM ${table} WHERE id = ?`, [id]);
 
