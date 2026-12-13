@@ -145,6 +145,7 @@ export async function POST(request: NextRequest) {
         cleanItems.length > 0
           ? cleanItems[0].description
           : customDescription ||
+            proj.invoice_description ||
             `SOFTWARE SUPPORT FOR ${billingMonthStr} ${proj.title.toUpperCase()} - ${clientCompany.toUpperCase()}`;
       const finalItems =
         cleanItems.length > 0 ? cleanItems : [{ description, amount: invoiceAmount }];

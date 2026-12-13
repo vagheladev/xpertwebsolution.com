@@ -487,18 +487,26 @@ export async function POST(req: Request) {
         budget_type,
         monthly_billing_day,
         monthly_amount,
+        invoice_description,
         milestones_data,
         description,
         status,
       } = body;
       const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Date.now();
 
+      try {
+        const cols: any[] = await queryDb(`SHOW COLUMNS FROM projects LIKE 'invoice_description'`);
+        if (cols.length === 0) {
+          await executeDb(`ALTER TABLE projects ADD COLUMN invoice_description VARCHAR(500) NULL`);
+        }
+      } catch {}
+
       const res: any = await executeDb(
         `INSERT INTO projects (
           title, slug, category, client_name, client_company, client_email, client_phone,
-          start_date, end_date, budget, budget_type, monthly_billing_day, monthly_amount,
+          start_date, end_date, budget, budget_type, monthly_billing_day, monthly_amount, invoice_description,
           milestones_data, description, status, next_invoice_date
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, DATE_ADD(CURDATE(), INTERVAL 1 MONTH))`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, DATE_ADD(CURDATE(), INTERVAL 1 MONTH))`,
         [
           title,
           slug,
@@ -513,6 +521,7 @@ export async function POST(req: Request) {
           budget_type || 'full_payment',
           Number(monthly_billing_day) || 1,
           Number(monthly_amount) || 0,
+          invoice_description ? String(invoice_description).trim() : null,
           milestones_data ? JSON.stringify(milestones_data) : null,
           description,
           status || 'in_progress',

@@ -228,6 +228,7 @@ export default function AdminDashboardPage() {
   const [projBudget, setProjBudget] = useState("");
   const [projMonthlyBillingDay, setProjMonthlyBillingDay] = useState("30");
   const [projMonthlyAmount, setProjMonthlyAmount] = useState("10000");
+  const [projInvoiceDescription, setProjInvoiceDescription] = useState("");
   const [projMilestones, setProjMilestones] = useState<any[]>([
     { title: "Milestone 1: Architecture & Core Development", amount: "50000", percentage: "50", dueDate: "" },
     { title: "Milestone 2: Final QA, Deployment & Client Sign-off", amount: "50000", percentage: "50", dueDate: "" },
@@ -1460,6 +1461,7 @@ export default function AdminDashboardPage() {
         budget_type: projBudgetType,
         monthly_billing_day: Number(projMonthlyBillingDay) || 30,
         monthly_amount: Number(projMonthlyAmount) || 0,
+        invoice_description: projInvoiceDescription.trim() || null,
         milestones_data: projBudgetType.includes("milestone") ? projMilestones : null,
         budget: finalBudget,
         description: projDesc,
@@ -1477,6 +1479,7 @@ export default function AdminDashboardPage() {
       setProjBudget("");
       setProjMonthlyAmount("10000");
       setProjMonthlyBillingDay("30");
+      setProjInvoiceDescription("");
       setProjBudgetType("monthly");
       setProjDesc("");
       fetchData();
@@ -1523,7 +1526,9 @@ export default function AdminDashboardPage() {
     setInvoiceCustomAmount(defaultAmt);
     setInvoiceLineItems([
       {
-        description: `SOFTWARE SUPPORT FOR ${billingStr} ${String(proj.title || "").toUpperCase()}`,
+        description:
+          proj.invoice_description ||
+          `SOFTWARE SUPPORT FOR ${billingStr} ${String(proj.title || "").toUpperCase()}`,
         amount: defaultAmt,
       },
     ]);
@@ -4708,7 +4713,9 @@ export default function AdminDashboardPage() {
                                   invoice_date: now.toISOString().slice(0, 10),
                                   billing_month: billingMonthStr,
                                   title: `INVOICE FOR IT SOFTWARE SUPPORT FOR ${billingMonthStr}`,
-                                  description: `SOFTWARE SUPPORT FOR ${billingMonthStr} ${String(proj.title || "").toUpperCase()} - ${String(clientCompany).toUpperCase()}`,
+                                  description:
+                                    proj.invoice_description ||
+                                    `SOFTWARE SUPPORT FOR ${billingMonthStr} ${String(proj.title || "").toUpperCase()} - ${String(clientCompany).toUpperCase()}`,
                                   client_name: proj.client_name || "",
                                   client_company: clientCompany,
                                   client_email: proj.client_email || "",
@@ -8747,6 +8754,19 @@ export default function AdminDashboardPage() {
                         <option value="31">Day 31 / Month End</option>
                       </select>
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Invoice Description (Default Line Item)
+                    </label>
+                    <input
+                      type="text"
+                      value={projInvoiceDescription}
+                      onChange={(e) => setProjInvoiceDescription(e.target.value)}
+                      placeholder="e.g. Monthly IT Software Support & Maintenance"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black"
+                    />
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-blue-950/60 border border-blue-900/80 text-[11px] text-blue-200 leading-relaxed font-mono flex items-start gap-2">
