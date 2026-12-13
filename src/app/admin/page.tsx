@@ -4581,19 +4581,19 @@ export default function AdminDashboardPage() {
 
                         {/* Monthly Billing Action Callout */}
                         {isMonthly && (
-                          <div className="mb-4 p-3 rounded-2xl bg-gradient-to-r from-blue-950/60 to-indigo-950/60 border border-blue-900/60 flex items-center justify-between gap-2">
+                          <div className="mb-4 p-3 rounded-2xl bg-white border border-slate-300 flex items-center justify-between gap-2">
                             <div>
-                              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400">
+                              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-600">
                                 Auto-Billing Cycle
                               </div>
-                              <div className="text-xs text-slate-300 font-medium">
+                              <div className="text-xs text-black font-medium">
                                 Day {proj.monthly_billing_day || 30} of Every Month
                               </div>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleOpenGenerateInvoiceModal(proj)}
-                              className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-black text-[11px] font-bold shadow-sm transition-all flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold shadow-sm transition-all flex items-center gap-1"
                             >
                               <FileText className="w-3 h-3" />
                               <span>Generate Invoice</span>
@@ -8599,30 +8599,33 @@ export default function AdminDashboardPage() {
 
       {/* Modal 4.1: Generate Monthly Invoice Dialog */}
       {generateInvoiceModalOpen && targetProjectForInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl bg-[#090E1D] border border-slate-700 p-6 sm:p-8 shadow-2xl relative text-black">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-white border border-slate-300 p-5 sm:p-6 shadow-2xl relative text-black my-4">
             <button
               onClick={() => setGenerateInvoiceModalOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-black"
+              className="absolute top-4 right-4 p-1 rounded-lg text-slate-600 hover:text-black hover:bg-slate-100"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 text-blue-400 flex items-center justify-center mb-3">
-              <Printer className="w-6 h-6" />
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-xl border border-slate-300 bg-white text-black flex items-center justify-center shrink-0">
+                <Printer className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-black">
+                  Generate Monthly Invoice
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Project: <strong className="text-black">{targetProjectForInvoice.title}</strong> &bull; Client:{" "}
+                  <strong className="text-black">{targetProjectForInvoice.client_company || targetProjectForInvoice.client_name}</strong>
+                </p>
+              </div>
             </div>
-
-            <h3 className="text-xl font-bold text-black mb-1">
-              Generate Monthly Invoice (Redesigned PDF)
-            </h3>
-            <p className="text-xs text-slate-400 mb-4">
-              Project: <strong className="text-black">{targetProjectForInvoice.title}</strong> &bull; Client:{" "}
-              <strong className="text-black">{targetProjectForInvoice.client_company || targetProjectForInvoice.client_name}</strong>
-            </p>
 
             <form onSubmit={handleGenerateMonthlyInvoice} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-black mb-1">
                   Billing Month (e.g. APRIL 2026) *
                 </label>
                 <input
@@ -8631,12 +8634,12 @@ export default function AdminDashboardPage() {
                   value={invoiceBillingMonth}
                   onChange={(e) => setInvoiceBillingMonth(e.target.value)}
                   placeholder="e.g. APRIL 2026"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-black font-mono uppercase"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black font-mono uppercase"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-black mb-1">
                   Invoice Amount (INR) *
                 </label>
                 <input
@@ -8645,41 +8648,41 @@ export default function AdminDashboardPage() {
                   value={invoiceCustomAmount}
                   onChange={(e) => setInvoiceCustomAmount(e.target.value)}
                   placeholder="10000"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-emerald-400 font-mono font-bold"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black font-mono font-bold"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Comments / Retainer Notes
+                <label className="block text-xs font-semibold text-black mb-1">
+                  Comments / Notes
                 </label>
                 <input
                   type="text"
                   value={invoiceCustomComments}
                   onChange={(e) => setInvoiceCustomComments(e.target.value)}
-                  placeholder="Monthly IT Software Support & Maintenance Retainer SLA"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-black"
+                  placeholder="Monthly IT Software Support"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black"
                 />
               </div>
 
-              <div className="p-3 rounded-2xl bg-blue-950/60 border border-blue-900/60 text-xs text-blue-200 leading-relaxed font-mono">
-                <div className="font-bold text-black mb-1">Automatic Email Dispatch:</div>
+              <div className="p-3 rounded-xl bg-white border border-slate-300 text-xs text-black leading-relaxed">
+                <div className="font-bold text-black mb-1">Email Dispatch:</div>
                 <div>&bull; Recipient: <strong>{targetProjectForInvoice.client_email}</strong></div>
                 <div>&bull; CC Admin: <strong>admin@xpertwebsolution.com</strong></div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setGenerateInvoiceModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300"
+                  className="px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-black hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={generatingInvoice}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-black text-xs font-bold transition-all shadow-md flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition-all flex items-center gap-1.5"
                 >
                   {generatingInvoice ? (
                     <>
@@ -8689,7 +8692,7 @@ export default function AdminDashboardPage() {
                   ) : (
                     <>
                       <Send className="w-3.5 h-3.5" />
-                      <span>Generate & Send to Client (CC Admin)</span>
+                      <span>Generate & Send Invoice</span>
                     </>
                   )}
                 </button>

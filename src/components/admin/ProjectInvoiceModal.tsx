@@ -134,26 +134,25 @@ export function ProjectInvoiceModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/35 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static">
-      <div className="w-full max-w-4xl bg-white text-slate-900 rounded-3xl shadow-2xl border border-slate-200 overflow-hidden relative my-6 print:m-0 print:border-none print:shadow-none print:w-full print:rounded-none">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white print:static">
+      <div className="w-full max-w-4xl bg-white text-black rounded-2xl shadow-2xl border border-slate-300 overflow-hidden relative my-2 sm:my-4 print:m-0 print:border-none print:shadow-none print:w-full print:rounded-none">
         
-        {/* Top Control Bar (Clean White & Royal Blue — Hidden on Print) */}
-        <div className="print:hidden bg-slate-50 text-slate-900 px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+        {/* Top Control Bar (Clean White — Hidden on Print) */}
+        <div className="print:hidden bg-white text-black px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></span>
-            <span className="text-xs font-mono font-bold uppercase tracking-wider text-blue-700">
-              Official Tax Invoice
+            <span className="text-xs font-mono font-bold uppercase tracking-wider text-black">
+              Invoice
             </span>
-            <span className="text-xs text-slate-500 font-mono">[{invoice.invoice_number}]</span>
+            <span className="text-xs text-slate-600 font-mono">[{invoice.invoice_number}]</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {invoice.id && onResendEmail && (
               <button
                 type="button"
                 onClick={handleSendEmail}
                 disabled={sendingEmail}
-                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-black text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 disabled:opacity-50 text-black text-xs font-bold transition-all flex items-center gap-1.5"
                 title="Send invoice email to client and CC admin"
               >
                 {sendingEmail ? (
@@ -175,7 +174,7 @@ export function ProjectInvoiceModal({
               type="button"
               onClick={handleDirectDownload}
               disabled={downloadingPdf}
-              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-black text-xs font-bold transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-bold transition-all flex items-center gap-1.5"
               title="Directly download invoice as PDF file"
             >
               {downloadingPdf ? (
@@ -186,7 +185,7 @@ export function ProjectInvoiceModal({
               ) : (
                 <>
                   <Download className="w-3.5 h-3.5" />
-                  <span>Direct Download PDF</span>
+                  <span>Download PDF</span>
                 </>
               )}
             </button>
@@ -194,16 +193,16 @@ export function ProjectInvoiceModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-300 transition-all flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-black text-xs font-semibold border border-slate-300 transition-all flex items-center gap-1.5"
             >
-              <Printer className="w-3.5 h-3.5 text-blue-600" />
-              <span>Print / Save</span>
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-900 border border-slate-300 transition-all ml-1"
+              className="p-1.5 rounded-xl bg-white hover:bg-slate-100 text-black border border-slate-300 transition-all"
             >
               <X className="w-4 h-4" />
             </button>
@@ -212,188 +211,176 @@ export function ProjectInvoiceModal({
 
         {/* Email Dispatched Alert */}
         {emailStatusMessage && (
-          <div className="print:hidden px-6 py-2.5 bg-emerald-50 border-b border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-2">
+          <div className="print:hidden px-6 py-2.5 bg-white border-b border-slate-200 text-xs text-black font-medium flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-600" />
             <span>{emailStatusMessage}</span>
           </div>
         )}
 
         {/* ================================================================= */}
-        {/* PRINTABLE REDESIGNED INVOICE DOCUMENT CANVAS                      */}
+        {/* PRINTABLE CLEAN WHITE INVOICE DOCUMENT CANVAS                     */}
         {/* ================================================================= */}
-        <div id="invoice-printable-area" className="p-8 sm:p-12 print:p-6 bg-white text-slate-900">
+        <div id="invoice-printable-area" className="p-6 sm:p-10 print:p-6 bg-white text-black">
           
           {/* Header row: Brand & Invoice Meta */}
-          <div className="flex flex-wrap items-start justify-between gap-6 pb-8 border-b-2 border-slate-900">
+          <div className="flex flex-wrap items-start justify-between gap-6 pb-6 border-b-2 border-slate-900">
             <div>
-              <div className="flex items-center gap-3 mb-2">
+              <div className="flex items-center gap-3 mb-1.5">
                 <img
                   src="/logo.png"
                   alt="Xpert Web Solution"
                   className="h-10 sm:h-12 w-auto object-contain"
                 />
               </div>
-              <div className="text-xs text-slate-500 font-medium">
-                Enterprise AI, Cloud Hosting & Software Architecture
+              <div className="text-xs text-slate-700 font-medium">
+                Smart Web & AI Innovation
               </div>
-              <div className="text-[11px] text-slate-400 font-mono mt-0.5">
-                GSTIN / Reg: 24AAAFX9120K1ZX &bull; Vadodara, Gujarat
+              <div className="text-[11px] text-slate-600 font-mono mt-0.5">
+                {COMPANY_INFO.email} &bull; {COMPANY_INFO.contactNumberDisplay}
               </div>
             </div>
 
             <div className="text-right">
-              <div className="inline-block px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-mono text-xs font-bold uppercase tracking-wider mb-2">
-                Official Tax Invoice
+              <div className="inline-block px-3 py-1 rounded-full bg-white border border-slate-300 text-black font-mono text-xs font-bold uppercase tracking-wider mb-2">
+                INVOICE
               </div>
-              <div className="text-xs text-slate-500 font-mono">
-                <span className="font-semibold text-slate-700">INVOICE NUMBER:</span>{" "}
-                <strong className="text-slate-900 font-bold text-sm">{invoice.invoice_number}</strong>
+              <div className="text-xs text-slate-700 font-mono">
+                <span className="font-semibold text-black">INVOICE NO:</span>{" "}
+                <strong className="text-black font-bold text-sm">{invoice.invoice_number}</strong>
               </div>
-              <div className="text-xs text-slate-500 font-mono mt-1">
-                <span className="font-semibold text-slate-700">INVOICE DATE:</span>{" "}
-                <strong className="text-slate-900">{formatDateDisplay(invoice.invoice_date)}</strong>
+              <div className="text-xs text-slate-700 font-mono mt-1">
+                <span className="font-semibold text-black">DATE:</span>{" "}
+                <strong className="text-black">{formatDateDisplay(invoice.invoice_date)}</strong>
               </div>
-              <div className="text-xs text-slate-500 font-mono mt-0.5">
-                <span className="font-semibold text-slate-700">BILLING CYCLE:</span>{" "}
-                <strong className="text-emerald-700 font-bold">{invoice.billing_month}</strong>
+              <div className="text-xs text-slate-700 font-mono mt-0.5">
+                <span className="font-semibold text-black">BILLING MONTH:</span>{" "}
+                <strong className="text-black font-bold">{invoice.billing_month}</strong>
               </div>
             </div>
           </div>
 
-          {/* Prominent Title Banner */}
-          <div className="my-6 p-4 rounded-2xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-950 text-black text-center shadow-sm">
-            <h1 className="text-lg sm:text-xl font-extrabold tracking-wide uppercase">
-              {invoice.title || `INVOICE FOR IT SOFTWARE SUPPORT FOR ${invoice.billing_month}`}
+          {/* Clean Title Banner (No Background Color) */}
+          <div className="my-5 py-3 border-y border-slate-300 bg-white text-black text-center">
+            <h1 className="text-base sm:text-lg font-extrabold tracking-wide uppercase text-black">
+              {invoice.title || `INVOICE FOR ${invoice.billing_month}`}
             </h1>
-            <div className="text-xs text-blue-200 mt-1 font-mono">
-              Monthly Retainer SLA Support & Maintenance Contract
-            </div>
           </div>
 
           {/* 2-Column Info Grid: Client Entity vs Receiver Provider */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 my-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 my-5">
             {/* Billed To */}
-            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-600 mb-1 flex items-center gap-1.5">
+            <div className="p-4 rounded-xl bg-white border border-slate-300">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-600 mb-1 flex items-center gap-1.5">
                 <Building className="w-3.5 h-3.5" />
-                <span>Billed To / Client Organization</span>
+                <span>Billed To</span>
               </div>
-              <h3 className="text-sm font-extrabold text-slate-900">
+              <h3 className="text-sm font-extrabold text-black">
                 {invoice.client_company || invoice.client_name}
               </h3>
-              <div className="text-xs text-slate-600 font-medium mt-1">
-                Attention: <span className="text-slate-900 font-semibold">{invoice.client_name}</span>
+              <div className="text-xs text-slate-700 font-medium mt-1">
+                Attention: <span className="text-black font-semibold">{invoice.client_name}</span>
               </div>
-              <div className="text-xs text-slate-500 font-mono mt-0.5">
+              <div className="text-xs text-slate-700 font-mono mt-0.5">
                 Email: {invoice.client_email}
               </div>
               {invoice.project_title && (
-                <div className="mt-2 text-xs text-slate-600">
-                  Project: <strong className="text-indigo-600">{invoice.project_title}</strong>
+                <div className="mt-2 text-xs text-slate-700">
+                  Project: <strong className="text-black">{invoice.project_title}</strong>
                 </div>
               )}
             </div>
 
             {/* Receiver Service Provider */}
-            <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
-              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-1 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Receiver / Service Provider</span>
+            <div className="p-4 rounded-xl bg-white border border-slate-300">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-600 mb-1 flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>From / Service Provider</span>
               </div>
-              <h3 className="text-sm font-extrabold text-slate-900">
+              <h3 className="text-sm font-extrabold text-black">
                 {invoice.receiver_name || "XPERT WEB SOLUTION"}
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed mt-1">
+              <p className="text-xs text-slate-700 leading-relaxed mt-1">
                 {invoice.receiver_address ||
                   "505 - VALAM HUB, THE BUSINESS HARBOUR, NEAR KAPURAI CHOWKDI, NH-8, VADODARA - 390024 GUJARAT STATE, INDIA"}
               </p>
-              <div className="text-xs text-slate-500 font-mono mt-1">
-                Contact: {COMPANY_INFO.contactNumberDisplay} | {COMPANY_INFO.email}
+              <div className="text-xs text-slate-700 font-mono mt-1">
+                {COMPANY_INFO.contactNumberDisplay} | {COMPANY_INFO.email}
               </div>
             </div>
           </div>
 
           {/* Itemized Table */}
-          <div className="my-6 border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-            <table className="w-full text-left text-xs border-collapse">
+          <div className="my-5 border border-slate-300 rounded-xl overflow-hidden bg-white">
+            <table className="w-full text-left text-xs border-collapse bg-white">
               <thead>
-                <tr className="bg-slate-900 text-black font-mono uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4 w-12 text-center">SR NO.</th>
-                  <th className="py-3 px-4">DESCRIPTION & SERVICE SCOPE</th>
+                <tr className="bg-white border-b-2 border-slate-900 text-black font-mono uppercase tracking-wider text-[11px]">
+                  <th className="py-3 px-4 w-12 text-center">SR</th>
+                  <th className="py-3 px-4">DESCRIPTION</th>
                   <th className="py-3 px-4 text-right w-36">AMOUNT (INR)</th>
                   <th className="py-3 px-4 w-44">COMMENTS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
                 <tr>
-                  <td className="py-4 px-4 text-center font-bold text-slate-700">1</td>
+                  <td className="py-4 px-4 text-center font-bold text-black">1</td>
                   <td className="py-4 px-4">
-                    <div className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                    <div className="font-extrabold text-black text-xs sm:text-sm">
                       {invoice.description}
                     </div>
-                    <div className="text-slate-500 text-[11px] mt-1 leading-relaxed">
-                      Comprehensive application monitoring, database maintenance, API uptime SLA, bug fixes, security updates, and dedicated technical assistance.
-                    </div>
                   </td>
-                  <td className="py-4 px-4 text-right font-mono font-extrabold text-slate-900 text-sm">
+                  <td className="py-4 px-4 text-right font-mono font-extrabold text-black text-sm">
                     {numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>
-                  <td className="py-4 px-4 text-slate-600 text-[11px]">
-                    {invoice.comments || "Monthly Support Retainer SLA"}
+                  <td className="py-4 px-4 text-slate-700 text-[11px]">
+                    {invoice.comments || "-"}
                   </td>
                 </tr>
 
                 {/* Subtotal & Total Row */}
-                <tr className="bg-slate-50 font-bold">
-                  <td colSpan={2} className="py-3 px-4 text-right font-mono uppercase text-xs text-slate-700">
-                    TOTAL TO PAY:
+                <tr className="bg-white border-t border-slate-300 font-bold">
+                  <td colSpan={2} className="py-3 px-4 text-right font-mono uppercase text-xs text-black">
+                    TOTAL:
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-base font-extrabold text-blue-600">
+                  <td className="py-3 px-4 text-right font-mono text-base font-extrabold text-black">
                     {numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                   </td>
-                  <td className="py-3 px-4 text-[11px] text-slate-500 font-mono">
-                    Net Payable (INR)
+                  <td className="py-3 px-4 text-[11px] text-slate-700 font-mono">
+                    INR
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          {/* Amount In Words & Highlight Box */}
-          <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-blue-50 border border-blue-200 my-4">
+          {/* Total Payable Box (No Background Color) */}
+          <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-white border border-slate-300 my-4">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-blue-700 font-bold block">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-600 font-bold block">
                 Total Payable Amount
               </span>
-              <span className="text-xs text-slate-600 italic">
-                Amount in Words:{" "}
-                <strong className="text-slate-900 not-italic">
-                  INR {formattedAmount} (Taxes responsibility of receiver)
-                </strong>
+              <span className="text-xs text-black font-semibold">
+                {formattedAmount}
               </span>
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold text-blue-700 font-mono tracking-tight">
+            <div className="text-2xl font-extrabold text-black font-mono tracking-tight">
               {formattedAmount}
             </div>
           </div>
 
-          {/* Bank Details Section (Exact specifications from user PDF) */}
-          <div className="my-6 p-6 rounded-2xl bg-slate-900 text-black shadow-md relative overflow-hidden">
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+          {/* Bank Details Section (No Background Color) */}
+          <div className="my-5 p-5 rounded-xl bg-white border border-slate-300 text-black">
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-blue-400" />
-                <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-blue-400">
-                  OFFICIAL BANK REMITTANCE DETAILS (NEFT / RTGS / IMPS)
+                <CreditCard className="w-4 h-4 text-black" />
+                <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-black">
+                  BANK REMITTANCE DETAILS (NEFT / RTGS / IMPS)
                 </h4>
               </div>
-              <span className="text-[10px] text-emerald-400 font-mono font-semibold">
-                Verified Current / Savings Account
-              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
               <div>
-                <span className="text-slate-400 block text-[11px] font-mono">Account No:</span>
+                <span className="text-slate-600 block text-[11px] font-mono">Account No:</span>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="font-mono font-extrabold text-black text-sm tracking-wide">
                     {invoice.bank_account_no || "9192000100012502"}
@@ -401,23 +388,23 @@ export function ProjectInvoiceModal({
                   <button
                     type="button"
                     onClick={() => handleCopy(invoice.bank_account_no || "9192000100012502", "account")}
-                    className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 print:hidden"
+                    className="p-1 rounded bg-white border border-slate-300 hover:bg-slate-50 text-black print:hidden"
                     title="Copy Account Number"
                   >
-                    {copiedAccount ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedAccount ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                   </button>
                 </div>
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px] font-mono">Account Name:</span>
+                <span className="text-slate-600 block text-[11px] font-mono">Account Name:</span>
                 <span className="font-bold text-black mt-0.5 block truncate">
                   {invoice.bank_account_name || "VAGHELA DIPALI DHARMENDRASINH"}
                 </span>
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px] font-mono">IFSC CODE:</span>
+                <span className="text-slate-600 block text-[11px] font-mono">IFSC CODE:</span>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className="font-mono font-extrabold text-black text-sm">
                     {invoice.bank_ifsc || "PUNB0919200"}
@@ -425,16 +412,16 @@ export function ProjectInvoiceModal({
                   <button
                     type="button"
                     onClick={() => handleCopy(invoice.bank_ifsc || "PUNB0919200", "ifsc")}
-                    className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 print:hidden"
+                    className="p-1 rounded bg-white border border-slate-300 hover:bg-slate-50 text-black print:hidden"
                     title="Copy IFSC"
                   >
-                    {copiedIfsc ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    {copiedIfsc ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                   </button>
                 </div>
               </div>
 
               <div>
-                <span className="text-slate-400 block text-[11px] font-mono">Branch:</span>
+                <span className="text-slate-600 block text-[11px] font-mono">Branch:</span>
                 <span className="font-bold text-black mt-0.5 block">
                   {invoice.bank_branch || "TARSALI"}
                 </span>
@@ -442,28 +429,25 @@ export function ProjectInvoiceModal({
             </div>
           </div>
 
-          {/* Statutory Note Box (exact requirement from user image) */}
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed font-medium">
-            <strong>NOTE:</strong> {invoice.notes || "Receiver (XPERT WEB SOLUTION) will be responsible for all Government Taxes & Levies incurred in INDIA."}
-          </div>
+          {invoice.notes && (
+            <div className="p-3.5 rounded-xl bg-white border border-slate-300 text-xs text-black leading-relaxed font-medium">
+              <strong>NOTE:</strong> {invoice.notes}
+            </div>
+          )}
 
-          {/* Signatory & Digital Seal Row */}
-          <div className="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+          {/* Signatory Row */}
+          <div className="mt-8 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
             <div>
-              <p className="font-bold text-slate-800">XPERT WEB SOLUTION</p>
-              <p className="text-[11px]">Accounts, Billing & Financial Operations Department</p>
-              <p className="text-[10px] font-mono text-slate-400 mt-1">
-                Generated via Automated Billing System &bull; System Verified
-              </p>
+              <p className="font-bold text-black">XPERT WEB SOLUTION</p>
+              <p className="text-[11px]">{COMPANY_INFO.email}</p>
             </div>
 
             <div className="text-right">
-              <div className="inline-block border-2 border-dashed border-blue-400 p-2 rounded-xl text-center">
-                <span className="text-[10px] font-mono font-bold text-blue-700 block uppercase">
-                  AUTHORIZED DIGITAL SIGNATORY
+              <div className="inline-block border border-slate-300 px-3 py-2 rounded-xl text-center">
+                <span className="text-[10px] font-mono font-bold text-black block uppercase">
+                  AUTHORIZED SIGNATORY
                 </span>
-                <span className="text-xs font-bold text-slate-800">XWS FINANCIAL SERVICES</span>
-                <span className="text-[9px] text-slate-400 block">Valid without physical signature</span>
+                <span className="text-xs font-bold text-black">XPERT WEB SOLUTION</span>
               </div>
             </div>
           </div>
