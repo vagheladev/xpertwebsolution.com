@@ -881,16 +881,16 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
                         </td>
                         <td valign="middle">
                           <div style="font-size:18px;font-weight:800;color:#0f172a;line-height:1.2;">${COMPANY_INFO.name}</div>
-                          <div style="font-size:11px;font-weight:600;color:#475569;margin-top:2px;">Smart Web &amp; AI Innovation</div>
+                          <div style="font-size:11px;font-weight:600;color:#0284c7;margin-top:2px;">Smart Web &amp; AI Innovation</div>
                         </td>
                       </tr>
                     </table>
                   </td>
                   <td align="right" valign="top" style="width:44%;font-size:11px;line-height:1.5;color:#334155;">
-                    <div style="font-weight:700;color:#0f172a;">Head Office</div>
-                    <div>${COMPANY_INFO.address}</div>
-                    <div><strong>Email:</strong> ${COMPANY_INFO.email}</div>
-                    <div><strong>Phone:</strong> ${COMPANY_INFO.contactNumberDisplay}</div>
+                    <div style="font-weight:700;color:#0f172a;">505 - Valam Hub, The Business Harbour</div>
+                    <div>Near Kapurai Chowkdi, NH-8, Vadodara - 390024, Gujarat, India</div>
+                    <div>Email: ${COMPANY_INFO.email} | Phone: ${COMPANY_INFO.contactNumberDisplay}</div>
+                    <div>Web: www.xpertwebsolution.com</div>
                   </td>
                 </tr>
               </table>
@@ -982,20 +982,10 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
             </td>
           </tr>
 
-          <!-- Footer detail after line -->
+          <!-- Footer detail after line (without company name and address) -->
           <tr>
-            <td style="padding:14px 26px;border-top:2px solid #0f172a;background-color:#ffffff;font-size:11px;color:#475569;">
-              <table width="100%" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td align="left">
-                    <strong style="color:#0f172a;">${COMPANY_INFO.name}</strong> &bull; ${COMPANY_INFO.address}<br/>
-                    Email: ${COMPANY_INFO.email} &bull; Phone: ${COMPANY_INFO.contactNumberDisplay}
-                  </td>
-                  <td align="right" style="color:#0f172a;font-weight:700;">
-                    Authorized Signatory
-                  </td>
-                </tr>
-              </table>
+            <td style="padding:14px 26px;border-top:2px solid #0f172a;background-color:#ffffff;font-size:11px;color:#0f172a;" align="right">
+              <strong>Authorized Signatory</strong>
             </td>
           </tr>
         </table>
