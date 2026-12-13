@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import fs from "fs";
 import path from "path";
+import { jsPDF } from "jspdf";
 import { queryDb, executeDb, logAudit } from "@/lib/db";
 import { COMPANY_INFO } from "@/data/company";
 
@@ -850,13 +851,147 @@ export interface InvoiceEmailParams {
   ccAdminEmail?: string;
 }
 
+export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const formattedAmt = `INR ${Number(params.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+
+  // Load logo PNG if available
+  try {
+    const logoPath = path.join(process.cwd(), "public", "logo-xpertwebsolution.png");
+    if (fs.existsSync(logoPath)) {
+      const b64 = fs.readFileSync(logoPath).toString("base64");
+      doc.addImage(`data:image/png;base64,${b64}`, "PNG", 14, 12, 16, 11);
+    }
+  } catch {}
+
+  // Header Left: Logo + Company Name + Slogan
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.setTextColor(15, 23, 42);
+  doc.text(COMPANY_INFO.name, 33, 16.5);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(2, 132, 199);
+  doc.text("Smart Web & AI Innovation", 33, 21.5);
+
+  // Header Right: Address + Email + Phone + Web
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text("505 - Valam Hub, The Business Harbour", 196, 14, { align: "right" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(51, 65, 85);
+  doc.text("Near Kapurai Chowkdi, NH-8, Vadodara - 390024, Gujarat, India", 196, 18.5, { align: "right" });
+  doc.text(`Email: ${COMPANY_INFO.email} | Phone: ${COMPANY_INFO.contactNumberDisplay}`, 196, 23, { align: "right" });
+  doc.text("Web: www.xpertwebsolution.com", 196, 27.5, { align: "right" });
+
+  // Header separator line
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.6);
+  doc.line(14, 32, 196, 32);
+
+  // Centered Bold Title
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.setTextColor(15, 23, 42);
+  const titleText = `INVOICE FOR ${(params.projectName || "IT SOFTWARE SUPPORT").toUpperCase()} (${params.billingMonth})`;
+  doc.text(titleText, 105, 42, { align: "center", maxWidth: 180 });
+
+  // INVOICE NO, DATE, BILLING MONTH in one horizontal line
+  doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.3);
+  doc.line(14, 48, 196, 48);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text(`INVOICE NO: ${params.invoiceNumber}`, 14, 54);
+  doc.text(`DATE: ${params.invoiceDate}`, 105, 54, { align: "center" });
+  doc.text(`BILLING MONTH: ${params.billingMonth}`, 196, 54, { align: "right" });
+  doc.line(14, 58, 196, 58);
+
+  // Itemized Table Header
+  let y = 68;
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.5);
+  doc.line(14, y - 5, 196, y - 5);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text("SR", 18, y);
+  doc.text("DESCRIPTION", 32, y);
+  doc.text("AMOUNT (INR)", 194, y, { align: "right" });
+  doc.line(14, y + 3, 196, y + 3);
+
+  // Table Row 1
+  y += 10;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.text("1", 18, y);
+  const descLines = doc.splitTextToSize(params.description || params.projectName || "IT Software Support", 115);
+  doc.text(descLines, 32, y);
+  doc.text(formattedAmt, 194, y, { align: "right" });
+  y += Math.max(8, descLines.length * 5) + 4;
+
+  // Total Row
+  doc.setDrawColor(203, 213, 225);
+  doc.line(14, y - 4, 196, y - 4);
+  doc.setFont("helvetica", "bold");
+  doc.text("TOTAL AMOUNT (INR):", 145, y + 2, { align: "right" });
+  doc.text(formattedAmt, 194, y + 2, { align: "right" });
+  doc.line(14, y + 6, 196, y + 6);
+  y += 14;
+
+  // Comments (Bold)
+  if (params.comments) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    const commentLines = doc.splitTextToSize(`COMMENTS: ${params.comments}`, 176);
+    doc.text(commentLines, 14, y);
+    y += commentLines.length * 5 + 8;
+  }
+
+  // Bank Details (Bold heading + colon aligned)
+  if (params.bankAccountNo) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text("BANK DETAILS", 14, y);
+    doc.setDrawColor(226, 232, 240);
+    doc.line(14, y + 2.5, 196, y + 2.5);
+    y += 9;
+
+    const bankRows: Array<[string, string]> = [
+      ["Account No", params.bankAccountNo || "9192000100012502"],
+      ["Account Name", params.bankAccountName || "VAGHELA DIPALI DHARMENDRASINH"],
+      ["IFSC CODE", params.bankIfsc || "PUNB0919200"],
+      ["Branch", params.bankBranch || "TARSALI"],
+    ];
+    doc.setFontSize(10.5);
+    for (const [label, val] of bankRows) {
+      doc.setFont("helvetica", "normal");
+      doc.text(label, 14, y);
+      doc.text(":", 48, y);
+      doc.setFont("helvetica", "bold");
+      doc.text(val, 52, y);
+      y += 6.5;
+    }
+    y += 6;
+  }
+
+  // Bottom divider line
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.6);
+  doc.line(14, Math.max(y + 6, 265), 196, Math.max(y + 6, 265));
+
+  return Buffer.from(doc.output("arraybuffer"));
+}
+
 export async function sendInvoiceEmail(params: InvoiceEmailParams) {
   const config = await getSmtpConfig();
   const subject = `Invoice ${params.invoiceNumber} (${params.billingMonth}) - ${COMPANY_INFO.name}`;
   const formattedAmt = `₹${Number(params.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.xpertwebsolution.com").replace(/\/+$/, "");
 
-  const html = `
+  const html = `<!-- XWS_BRANDED_TEMPLATE -->
 <!DOCTYPE html>
 <html>
 <head>
@@ -994,6 +1129,21 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
 </html>`;
 
   try {
+    const safeNum = (params.invoiceNumber || "INV").replace(/[^a-zA-Z0-9_-]/g, "-");
+    let pdfAttachments: any[] = [];
+    try {
+      const pdfBuffer = buildInvoicePdfBuffer(params);
+      pdfAttachments = [
+        {
+          filename: `Invoice-${safeNum}.pdf`,
+          content: pdfBuffer,
+          contentType: "application/pdf",
+        },
+      ];
+    } catch (pdfErr) {
+      console.warn("[sendInvoiceEmail] PDF generation failed, sending HTML only:", pdfErr);
+    }
+
     const result = await sendMailWithFailover({
       fromName: `${COMPANY_INFO.name} Billing`,
       to: params.toEmail,
@@ -1001,8 +1151,9 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
       bcc: config.bccEmail && config.bccEmail !== params.toEmail ? config.bccEmail : undefined,
       subject,
       html,
+      attachments: pdfAttachments,
     });
-    return { success: true, message: `Invoice sent successfully to ${params.toEmail} via ${result.provider}` };
+    return { success: true, message: `Invoice & PDF sent successfully to ${params.toEmail} via ${result.provider}` };
   } catch (err: any) {
     return { success: false, error: err.message };
   }
