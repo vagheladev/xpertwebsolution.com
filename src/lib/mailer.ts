@@ -850,6 +850,7 @@ export interface InvoiceEmailParams {
   receiverAddress?: string;
   ccAdminEmail?: string;
   notes?: string;
+  items?: Array<{ description: string; amount: number }>;
 }
 
 export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
@@ -931,22 +932,32 @@ export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
   doc.text("AMOUNT (INR)", 194, y, { align: "right" });
   doc.line(14, y + 3, 196, y + 3);
 
-  // Table Row 1
+  // Table Rows (supports multiple line items)
+  const pdfItems =
+    Array.isArray(params.items) && params.items.length > 0
+      ? params.items
+      : [{ description: params.description || params.projectName || "IT Software Support", amount: Number(params.amount || 0) }];
+  const pdfTotalAmt = pdfItems.reduce((sum, it) => sum + Number(it.amount || 0), 0);
+  const formattedTotalAmt = `INR ${pdfTotalAmt.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+
   y += 10;
-  doc.setFont("helvetica", "bold");
   doc.setFontSize(10.5);
-  doc.text("1", 18, y);
-  const descLines = doc.splitTextToSize(params.description || params.projectName || "IT Software Support", 115);
-  doc.text(descLines, 32, y);
-  doc.text(formattedAmt, 194, y, { align: "right" });
-  y += Math.max(8, descLines.length * 5) + 4;
+  pdfItems.forEach((item, idx) => {
+    doc.setFont("helvetica", "bold");
+    doc.text(String(idx + 1), 18, y);
+    const descLines = doc.splitTextToSize(item.description || "IT Software Support", 115);
+    doc.text(descLines, 32, y);
+    const rowAmt = `INR ${Number(item.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+    doc.text(rowAmt, 194, y, { align: "right" });
+    y += Math.max(8, descLines.length * 5) + 4;
+  });
 
   // Total Row
   doc.setDrawColor(203, 213, 225);
   doc.line(14, y - 4, 196, y - 4);
   doc.setFont("helvetica", "bold");
   doc.text("TOTAL AMOUNT (INR):", 145, y + 2, { align: "right" });
-  doc.text(formattedAmt, 194, y + 2, { align: "right" });
+  doc.text(formattedTotalAmt, 194, y + 2, { align: "right" });
   doc.line(14, y + 6, 196, y + 6);
   y += 14;
 
@@ -998,7 +1009,24 @@ export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
 export async function sendInvoiceEmail(params: InvoiceEmailParams) {
   const config = await getSmtpConfig();
   const subject = `Invoice ${params.invoiceNumber} (${params.billingMonth}) - ${COMPANY_INFO.name}`;
-  const formattedAmt = `₹${Number(params.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+  const emailItems =
+    Array.isArray(params.items) && params.items.length > 0
+      ? params.items
+      : [{ description: params.description || params.projectName || "IT Software Support", amount: Number(params.amount || 0) }];
+  const totalAmount = emailItems.reduce((sum, it) => sum + Number(it.amount || 0), 0);
+  const formattedAmt = `₹${totalAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+  const emailItemRowsHtml = emailItems
+    .map(
+      (it, idx) => `
+                  <tr style="border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:12px;font-weight:700;">${idx + 1}</td>
+                    <td style="padding:12px;">
+                      <strong style="color:#0f172a;">${it.description}</strong>
+                    </td>
+                    <td style="padding:12px;text-align:right;font-weight:700;color:#0f172a;">₹${Number(it.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
+                  </tr>`
+    )
+    .join("");
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.xpertwebsolution.com").replace(/\/+$/, "");
 
   const html = `<!-- XWS_BRANDED_TEMPLATE -->
@@ -1081,14 +1109,7 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr style="border-bottom:1px solid #e2e8f0;">
-                    <td style="padding:12px;font-weight:700;">1</td>
-                    <td style="padding:12px;">
-                      <strong style="color:#0f172a;">${params.projectName}</strong>
-                      <div style="font-size:14px;color:#475569;margin-top:3px;">${params.description || "IT Software Support"}</div>
-                    </td>
-                    <td style="padding:12px;text-align:right;font-weight:700;color:#0f172a;">${formattedAmt}</td>
-                  </tr>
+${emailItemRowsHtml}
                   <tr>
                     <td colspan="2" style="padding:12px;text-align:right;font-weight:700;color:#0f172a;">TOTAL AMOUNT (INR):</td>
                     <td style="padding:12px;text-align:right;font-weight:700;font-size:14px;color:#0f172a;">${formattedAmt}</td>

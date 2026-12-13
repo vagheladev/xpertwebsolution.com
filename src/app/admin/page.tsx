@@ -241,6 +241,7 @@ export default function AdminDashboardPage() {
   const [targetProjectForInvoice, setTargetProjectForInvoice] = useState<any | null>(null);
   const [invoiceBillingMonth, setInvoiceBillingMonth] = useState("");
   const [invoiceCustomAmount, setInvoiceCustomAmount] = useState("");
+  const [invoiceLineItems, setInvoiceLineItems] = useState<Array<{ description: string; amount: string }>>([]);
   const [invoiceCustomComments, setInvoiceCustomComments] = useState("Monthly IT Software Support & Maintenance Retainer SLA");
   const [generatingInvoice, setGeneratingInvoice] = useState(false);
   const [runningCron, setRunningCron] = useState(false);
@@ -1516,8 +1517,16 @@ export default function AdminDashboardPage() {
     setTargetProjectForInvoice(proj);
     const now = new Date();
     const mName = now.toLocaleString("en-US", { month: "long" }).toUpperCase();
-    setInvoiceBillingMonth(`${mName} ${now.getFullYear()}`);
-    setInvoiceCustomAmount(String(proj.monthly_amount || 10000));
+    const billingStr = `${mName} ${now.getFullYear()}`;
+    const defaultAmt = String(proj.monthly_amount || 10000);
+    setInvoiceBillingMonth(billingStr);
+    setInvoiceCustomAmount(defaultAmt);
+    setInvoiceLineItems([
+      {
+        description: `SOFTWARE SUPPORT FOR ${billingStr} ${String(proj.title || "").toUpperCase()}`,
+        amount: defaultAmt,
+      },
+    ]);
     setInvoiceCustomComments("Monthly IT Software Support & Maintenance Retainer SLA");
     setGenerateInvoiceModalOpen(true);
   };
@@ -1526,6 +1535,13 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     if (!targetProjectForInvoice) return;
     setGeneratingInvoice(true);
+    const cleanItems = invoiceLineItems
+      .map((it) => ({ description: it.description.trim(), amount: Number(it.amount || 0) }))
+      .filter((it) => it.description);
+    const totalAmt =
+      cleanItems.length > 0
+        ? cleanItems.reduce((s, it) => s + it.amount, 0)
+        : Number(invoiceCustomAmount || 10000);
     try {
       const res = await fetch("/api/projects/invoices", {
         method: "POST",
@@ -1534,7 +1550,9 @@ export default function AdminDashboardPage() {
           action: "generate_monthly_invoice",
           projectId: targetProjectForInvoice.id,
           customMonth: invoiceBillingMonth,
-          customAmount: invoiceCustomAmount,
+          customAmount: totalAmt,
+          customDescription: cleanItems[0]?.description,
+          items: cleanItems,
           customComments: invoiceCustomComments,
           actorId: currentUser?.id,
           actorName: currentUser?.name || "Admin",
@@ -1586,7 +1604,10 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleResendInvoiceEmail = async (id: number): Promise<boolean> => {
+  const handleResendInvoiceEmail = async (
+    id: number,
+    customItems?: Array<{ description: string; amount: number }>
+  ): Promise<boolean> => {
     const inv =
       projectInvoicesList.find((item) => item.id === id) ||
       (selectedInvoiceModal && selectedInvoiceModal.id === id ? selectedInvoiceModal : null);
@@ -1607,6 +1628,7 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({
           action: "resend_email",
           id,
+          items: customItems,
           actorId: currentUser?.id,
           actorName: currentUser?.name || "Admin",
         }),
@@ -8973,17 +8995,69 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-black mb-1">
-                  Invoice Amount (INR) *
-                </label>
-                <input
-                  type="number"
-                  required
-                  value={invoiceCustomAmount}
-                  onChange={(e) => setInvoiceCustomAmount(e.target.value)}
-                  placeholder="10000"
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black font-mono font-bold"
-                />
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-black">
+                    Description &amp; Amount (INR) *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInvoiceLineItems((prev) => [...prev, { description: "", amount: "0" }])
+                    }
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Add More</span>
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {invoiceLineItems.map((item, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        required
+                        value={item.description}
+                        onChange={(e) =>
+                          setInvoiceLineItems((prev) =>
+                            prev.map((row, i) => (i === idx ? { ...row, description: e.target.value } : row))
+                          )
+                        }
+                        placeholder={`Description #${idx + 1}`}
+                        className="col-span-7 px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black"
+                      />
+                      <input
+                        type="number"
+                        required
+                        value={item.amount}
+                        onChange={(e) =>
+                          setInvoiceLineItems((prev) =>
+                            prev.map((row, i) => (i === idx ? { ...row, amount: e.target.value } : row))
+                          )
+                        }
+                        placeholder="10000"
+                        className="col-span-4 px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black font-bold"
+                      />
+                      {invoiceLineItems.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setInvoiceLineItems((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="col-span-1 p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex justify-center"
+                          title="Remove item"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 text-right text-xs font-bold text-black">
+                  Total Amount: ₹
+                  {invoiceLineItems
+                    .reduce((s, it) => s + Number(it.amount || 0), 0)
+                    .toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                </div>
               </div>
 
               <div>

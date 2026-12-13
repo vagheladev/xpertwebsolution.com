@@ -26,6 +26,10 @@ async function ensureInvoiceSendCountColumn() {
         `UPDATE project_invoices SET email_send_count = CASE WHEN email_sent_at IS NOT NULL THEN 1 ELSE 0 END`
       );
     }
+    const itemCols: any[] = await queryDb(`SHOW COLUMNS FROM project_invoices LIKE 'items_json'`);
+    if (itemCols.length === 0) {
+      await executeDb(`ALTER TABLE project_invoices ADD COLUMN items_json TEXT NULL`);
+    }
     invoiceSendCountEnsured = true;
   } catch {}
 }
@@ -86,7 +90,9 @@ export async function POST(request: NextRequest) {
         projectId,
         customMonth,
         customAmount,
+        customDescription,
         customComments,
+        items,
         actorId,
         actorName,
       } = body;
@@ -113,7 +119,20 @@ export async function POST(request: NextRequest) {
       const proj = projects[0];
       const now = new Date();
       const billingMonthStr = (customMonth || `${getMonthUpper(now)} ${now.getFullYear()}`).trim();
-      const invoiceAmount = Number(customAmount || proj.monthly_amount || 10000.0);
+      const cleanItems =
+        Array.isArray(items) && items.length > 0
+          ? items
+              .map((it: any) => ({
+                description: String(it?.description || "").trim(),
+                amount: Number(it?.amount || 0),
+              }))
+              .filter((it: any) => it.description)
+          : [];
+      const summedAmount =
+        cleanItems.length > 0
+          ? cleanItems.reduce((s: number, it: any) => s + Number(it.amount || 0), 0)
+          : Number(customAmount || proj.monthly_amount || 10000.0);
+      const invoiceAmount = summedAmount;
 
       // Generate Invoice Number format e.g. XWS/APRIL/14 or XWS/NOV/26/01
       const monthPrefix = billingMonthStr.split(" ")[0] || getMonthUpper(now);
@@ -122,7 +141,13 @@ export async function POST(request: NextRequest) {
 
       const clientCompany = proj.client_company || proj.client_name || "Enterprise Client";
       const invoiceTitle = `INVOICE FOR IT SOFTWARE SUPPORT FOR ${billingMonthStr}`;
-      const description = `SOFTWARE SUPPORT FOR ${billingMonthStr} ${proj.title.toUpperCase()} - ${clientCompany.toUpperCase()}`;
+      const description =
+        cleanItems.length > 0
+          ? cleanItems[0].description
+          : customDescription ||
+            `SOFTWARE SUPPORT FOR ${billingMonthStr} ${proj.title.toUpperCase()} - ${clientCompany.toUpperCase()}`;
+      const finalItems =
+        cleanItems.length > 0 ? cleanItems : [{ description, amount: invoiceAmount }];
       const invoiceDateStr = now.toISOString().slice(0, 10);
 
       const receiverAddress =
@@ -158,8 +183,10 @@ export async function POST(request: NextRequest) {
           bank_ifsc,
           bank_branch,
           notes,
-          email_sent_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', 'XPERT WEB SOLUTION', ?, ?, ?, ?, ?, ?, NOW())`,
+          items_json,
+          email_sent_at,
+          email_send_count
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'sent', 'XPERT WEB SOLUTION', ?, ?, ?, ?, ?, ?, ?, NOW(), 1)`,
         [
           proj.id,
           invoiceNumber,
@@ -179,6 +206,7 @@ export async function POST(request: NextRequest) {
           bankIfsc,
           bankBranch,
           notes,
+          JSON.stringify(finalItems),
         ]
       );
 
@@ -212,6 +240,7 @@ export async function POST(request: NextRequest) {
         receiverAddress,
         ccAdminEmail: ccAdmin,
         notes,
+        items: finalItems,
       });
 
       // Audit Log
@@ -458,6 +487,25 @@ export async function POST(request: NextRequest) {
 
       const inv = invs[0];
       const now = new Date(inv.invoice_date);
+      let invItems: Array<{ description: string; amount: number }> | undefined;
+      if (Array.isArray(body.items) && body.items.length > 0) {
+        invItems = body.items
+          .map((it: any) => ({ description: String(it?.description || "").trim(), amount: Number(it?.amount || 0) }))
+          .filter((it: any) => it.description);
+        if (invItems && invItems.length > 0) {
+          const newSum = invItems.reduce((s, it) => s + Number(it.amount || 0), 0);
+          await executeDb(
+            `UPDATE project_invoices SET items_json = ?, description = ?, amount = ? WHERE id = ?`,
+            [JSON.stringify(invItems), invItems[0].description, newSum, id]
+          );
+          inv.amount = newSum;
+          inv.description = invItems[0].description;
+        }
+      } else if (inv.items_json) {
+        try {
+          invItems = JSON.parse(inv.items_json);
+        } catch {}
+      }
 
       await sendInvoiceEmail({
         toEmail: inv.client_email,
@@ -477,6 +525,7 @@ export async function POST(request: NextRequest) {
         receiverAddress: inv.receiver_address,
         ccAdminEmail: inv.cc_admin_email,
         notes: inv.notes,
+        items: invItems,
       });
 
       await executeDb(

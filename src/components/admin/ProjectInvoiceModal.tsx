@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Printer,
@@ -17,6 +17,9 @@ import {
   Send,
   Loader2,
   ExternalLink,
+  Plus,
+  Trash2,
+  Edit,
 } from "lucide-react";
 import { COMPANY_INFO } from "@/data/company";
 import { downloadInvoicePdf } from "@/lib/downloadPdf";
@@ -44,13 +47,31 @@ export interface ProjectInvoiceData {
   bank_branch?: string;
   notes?: string;
   project_title?: string;
+  items_json?: string | null;
+  items?: Array<{ description: string; amount: number | string }>;
 }
 
 interface Props {
   invoice: ProjectInvoiceData | null;
   onClose: () => void;
   onStatusChange?: (id: number, status: string) => void;
-  onResendEmail?: (id: number) => Promise<boolean>;
+  onResendEmail?: (id: number, items?: Array<{ description: string; amount: number }>) => Promise<boolean>;
+}
+
+function parseInitialItems(inv: ProjectInvoiceData | null): Array<{ description: string; amount: string }> {
+  if (!inv) return [];
+  if (Array.isArray(inv.items) && inv.items.length > 0) {
+    return inv.items.map((it) => ({ description: String(it.description || ""), amount: String(it.amount ?? "") }));
+  }
+  if (inv.items_json) {
+    try {
+      const parsed = JSON.parse(inv.items_json);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed.map((it: any) => ({ description: String(it.description || ""), amount: String(it.amount ?? "") }));
+      }
+    } catch {}
+  }
+  return [{ description: inv.description || "", amount: String(inv.amount || 10000) }];
 }
 
 export function ProjectInvoiceModal({
@@ -64,10 +85,26 @@ export function ProjectInvoiceModal({
   const [sendingEmail, setSendingEmail] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [emailStatusMessage, setEmailStatusMessage] = useState<string | null>(null);
+  const [editingItems, setEditingItems] = useState(false);
+  const [lineItems, setLineItems] = useState<Array<{ description: string; amount: string }>>(() =>
+    parseInitialItems(invoice)
+  );
+
+  useEffect(() => {
+    setLineItems(parseInitialItems(invoice));
+    setEditingItems(false);
+  }, [invoice]);
 
   if (!invoice) return null;
 
-  const numAmount = Number(invoice.amount || 10000);
+  const cleanLineItems = lineItems
+    .map((it) => ({ description: it.description.trim(), amount: Number(it.amount || 0) }))
+    .filter((it) => it.description);
+
+  const numAmount =
+    cleanLineItems.length > 0
+      ? cleanLineItems.reduce((sum, it) => sum + it.amount, 0)
+      : Number(invoice.amount || 10000);
   const formattedAmount = new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
@@ -118,9 +155,13 @@ export function ProjectInvoiceModal({
   const handleSendEmail = async () => {
     setSendingEmail(true);
     setEmailStatusMessage(null);
+    const payloadItems =
+      cleanLineItems.length > 0
+        ? cleanLineItems
+        : [{ description: invoice.description || "IT Software Support", amount: numAmount }];
     try {
       if (invoice.id && onResendEmail) {
-        const success = await onResendEmail(invoice.id);
+        const success = await onResendEmail(invoice.id, payloadItems);
         if (success) {
           setEmailStatusMessage(`Invoice email & PDF sent to ${invoice.client_email}!`);
         } else {
@@ -134,7 +175,9 @@ export function ProjectInvoiceModal({
             action: "generate_monthly_invoice",
             projectId: invoice.project_id,
             customMonth: invoice.billing_month,
-            customAmount: invoice.amount,
+            customAmount: numAmount,
+            customDescription: payloadItems[0]?.description,
+            items: payloadItems,
           }),
         });
         const data = await res.json();
@@ -168,6 +211,16 @@ export function ProjectInvoiceModal({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEditingItems((v) => !v)}
+              className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-black text-xs font-semibold border border-slate-300 transition-all flex items-center gap-1.5"
+              title="Edit Description & Amount or Add More rows"
+            >
+              <Edit className="w-3.5 h-3.5" />
+              <span>{editingItems ? "Done Editing" : "Edit Description / Amount"}</span>
+            </button>
+
             <button
               type="button"
               onClick={handleSendEmail}
@@ -296,6 +349,63 @@ export function ProjectInvoiceModal({
             </table>
           </div>
 
+          {/* Inline Editable Line Items Editor (Hidden on Print) */}
+          {editingItems && (
+            <div className="print:hidden my-4 p-4 rounded-xl border border-slate-300 bg-slate-50 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase text-black">
+                  Edit Invoice Description &amp; Amount
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLineItems((prev) => [...prev, { description: "", amount: "0" }])}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add More</span>
+                </button>
+              </div>
+              <div className="space-y-2">
+                {lineItems.map((item, idx) => (
+                  <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <input
+                      type="text"
+                      value={item.description}
+                      onChange={(e) =>
+                        setLineItems((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, description: e.target.value } : row))
+                        )
+                      }
+                      placeholder={`Description #${idx + 1}`}
+                      className="sm:col-span-8 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-black"
+                    />
+                    <input
+                      type="number"
+                      value={item.amount}
+                      onChange={(e) =>
+                        setLineItems((prev) =>
+                          prev.map((row, i) => (i === idx ? { ...row, amount: e.target.value } : row))
+                        )
+                      }
+                      placeholder="Amount"
+                      className="sm:col-span-3 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-black font-bold"
+                    />
+                    {lineItems.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setLineItems((prev) => prev.filter((_, i) => i !== idx))}
+                        className="sm:col-span-1 p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 flex justify-center"
+                        title="Remove item"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Itemized Table (SR, DESCRIPTION, AMOUNT) */}
           <div className="my-5 border border-slate-300 rounded-xl overflow-hidden bg-white">
             <table className="w-full text-left text-[14px] border-collapse bg-white">
@@ -307,17 +417,20 @@ export function ProjectInvoiceModal({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
-                <tr>
-                  <td className="py-4 px-4 text-center font-bold text-black">1</td>
-                  <td className="py-4 px-4">
-                    <div className="font-bold text-black text-[14px]">
-                      {invoice.description}
-                    </div>
-                  </td>
-                  <td className="py-4 px-4 text-right font-bold text-black text-[14px]">
-                    ₹{numAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                  </td>
-                </tr>
+                {(cleanLineItems.length > 0
+                  ? cleanLineItems
+                  : [{ description: invoice.description, amount: numAmount }]
+                ).map((item, idx) => (
+                  <tr key={idx}>
+                    <td className="py-4 px-4 text-center font-bold text-black">{idx + 1}</td>
+                    <td className="py-4 px-4">
+                      <div className="font-bold text-black text-[14px]">{item.description}</div>
+                    </td>
+                    <td className="py-4 px-4 text-right font-bold text-black text-[14px]">
+                      ₹{Number(item.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                    </td>
+                  </tr>
+                ))}
 
                 {/* Total Row */}
                 <tr className="bg-white border-t border-slate-300 font-bold">
