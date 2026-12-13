@@ -4526,7 +4526,7 @@ export default function AdminDashboardPage() {
                   const bType = proj.budget_type || "full_payment";
                   const isMonthly = bType === "monthly";
                   const matchingInvoices = projectInvoicesList.filter(
-                    (inv) => inv.project_id === proj.id
+                    (inv) => Number(inv.project_id) === Number(proj.id)
                   );
 
                   return (
@@ -4670,16 +4670,42 @@ export default function AdminDashboardPage() {
                             + Assign Task
                           </button>
 
-                          {matchingInvoices.length > 0 && (
-                            <button
-                              onClick={() => setSelectedInvoiceModal(matchingInvoices[0])}
-                              className="text-emerald-400 hover:text-emerald-300 font-mono text-[11px] flex items-center gap-1"
-                              title="View latest redesigned invoice PDF"
-                            >
-                              <Printer className="w-3 h-3" />
-                              <span>Latest PDF</span>
-                            </button>
-                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (matchingInvoices.length > 0) {
+                                setSelectedInvoiceModal(matchingInvoices[0]);
+                              } else {
+                                const now = new Date();
+                                const mName = now.toLocaleString("en-US", { month: "long" }).toUpperCase();
+                                const billingMonthStr = `${mName} ${now.getFullYear()}`;
+                                const clientCompany = proj.client_company || proj.client_name || "Enterprise Client";
+                                setSelectedInvoiceModal({
+                                  invoice_number: `XWS/${mName}/PREVIEW`,
+                                  invoice_date: now.toISOString().slice(0, 10),
+                                  billing_month: billingMonthStr,
+                                  title: `INVOICE FOR IT SOFTWARE SUPPORT FOR ${billingMonthStr}`,
+                                  description: `SOFTWARE SUPPORT FOR ${billingMonthStr} ${String(proj.title || "").toUpperCase()} - ${String(clientCompany).toUpperCase()}`,
+                                  client_name: proj.client_name || "",
+                                  client_company: clientCompany,
+                                  client_email: proj.client_email || "",
+                                  amount: Number(proj.monthly_amount || proj.budget || 10000),
+                                  status: "draft",
+                                  project_title: proj.title,
+                                  bank_account_no: setBankAccNo || "9192000100012502",
+                                  bank_account_name: setBankAccName || "VAGHELA DIPALI DHARMENDRASINH",
+                                  bank_ifsc: setBankIfsc || "PUNB0919200",
+                                  bank_branch: setBankBranch || "TARSALI",
+                                  notes: setTaxNote || "Receiver (XPERT WEB SOLUTION) will be responsible for all Government Taxes & Levies incurred in INDIA.",
+                                });
+                              }
+                            }}
+                            className="text-emerald-600 hover:text-emerald-700 font-semibold text-[11px] flex items-center gap-1"
+                            title="View latest invoice PDF"
+                          >
+                            <Printer className="w-3 h-3" />
+                            <span>Latest PDF</span>
+                          </button>
                         </div>
 
                         <button
