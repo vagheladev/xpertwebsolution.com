@@ -257,20 +257,24 @@ export function ProjectInvoiceModal({
             </h1>
           </div>
 
-          {/* INVOICE NO, DATE, BILLING MONTH in one proper line */}
-          <div className="mb-5 py-2.5 px-4 border-y border-slate-300 flex flex-wrap items-center justify-between gap-4 text-[14px] bg-white text-black">
-            <div>
-              <span className="font-semibold text-slate-700">INVOICE NO:</span>{" "}
-              <strong className="text-black font-bold">{invoice.invoice_number}</strong>
-            </div>
-            <div>
-              <span className="font-semibold text-slate-700">DATE:</span>{" "}
-              <strong className="text-black font-bold">{formatDateDisplay(invoice.invoice_date)}</strong>
-            </div>
-            <div>
-              <span className="font-semibold text-slate-700">BILLING MONTH:</span>{" "}
-              <strong className="text-black font-bold">{invoice.billing_month}</strong>
-            </div>
+          {/* INVOICE NO, DATE, BILLING MONTH (stacked 2-column rows) */}
+          <div className="mb-5 py-2.5 px-4 border-y border-slate-300 text-[14px] bg-white text-black">
+            <table className="w-full max-w-sm border-collapse text-[14px]">
+              <tbody>
+                <tr>
+                  <td className="py-0.5 font-semibold text-slate-700 pr-6">INVOICE NO:</td>
+                  <td className="py-0.5 text-right font-bold text-black">{invoice.invoice_number}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 font-semibold text-slate-700 pr-6">DATE:</td>
+                  <td className="py-0.5 text-right font-bold text-black">{formatDateDisplay(invoice.invoice_date)}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 font-semibold text-slate-700 pr-6">BILLING MONTH:</td>
+                  <td className="py-0.5 text-right font-bold text-black">{invoice.billing_month}</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           {/* Itemized Table (SR, DESCRIPTION, AMOUNT) */}
@@ -308,14 +312,6 @@ export function ProjectInvoiceModal({
               </tbody>
             </table>
           </div>
-
-          {/* Comments after Amount (Bold) */}
-          {invoice.comments && (
-            <div className="my-4 p-3.5 rounded-xl bg-white border border-slate-300 text-[14px] text-black">
-              <strong className="uppercase font-bold">COMMENTS:</strong>{" "}
-              <span className="font-bold">{invoice.comments}</span>
-            </div>
-          )}
 
           {/* Bank Details Section (exact aligned colon layout from screenshot) */}
           <div className="my-5 p-5 rounded-xl bg-white border border-slate-300 text-black">

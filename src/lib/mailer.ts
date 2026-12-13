@@ -849,6 +849,7 @@ export interface InvoiceEmailParams {
   bankBranch?: string;
   receiverAddress?: string;
   ccAdminEmail?: string;
+  notes?: string;
 }
 
 export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
@@ -899,19 +900,27 @@ export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
   const titleText = `INVOICE FOR ${(params.projectName || "IT SOFTWARE SUPPORT").toUpperCase()} (${params.billingMonth})`;
   doc.text(titleText, 105, 42, { align: "center", maxWidth: 180 });
 
-  // INVOICE NO, DATE, BILLING MONTH in one horizontal line
+  // INVOICE NO, DATE, BILLING MONTH (stacked 2-column rows)
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.3);
   doc.line(14, 48, 196, 48);
-  doc.setFont("helvetica", "bold");
   doc.setFontSize(10.5);
-  doc.text(`INVOICE NO: ${params.invoiceNumber}`, 14, 54);
-  doc.text(`DATE: ${params.invoiceDate}`, 105, 54, { align: "center" });
-  doc.text(`BILLING MONTH: ${params.billingMonth}`, 196, 54, { align: "right" });
-  doc.line(14, 58, 196, 58);
+  doc.setFont("helvetica", "normal");
+  doc.text("INVOICE NO:", 14, 54);
+  doc.setFont("helvetica", "bold");
+  doc.text(params.invoiceNumber, 95, 54, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.text("DATE:", 14, 60);
+  doc.setFont("helvetica", "bold");
+  doc.text(params.invoiceDate, 95, 60, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.text("BILLING MONTH:", 14, 66);
+  doc.setFont("helvetica", "bold");
+  doc.text(params.billingMonth, 95, 66, { align: "right" });
+  doc.line(14, 70, 196, 70);
 
   // Itemized Table Header
-  let y = 68;
+  let y = 80;
   doc.setDrawColor(15, 23, 42);
   doc.setLineWidth(0.5);
   doc.line(14, y - 5, 196, y - 5);
@@ -941,15 +950,6 @@ export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
   doc.line(14, y + 6, 196, y + 6);
   y += 14;
 
-  // Comments (Bold)
-  if (params.comments) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10.5);
-    const commentLines = doc.splitTextToSize(`COMMENTS: ${params.comments}`, 176);
-    doc.text(commentLines, 14, y);
-    y += commentLines.length * 5 + 8;
-  }
-
   // Bank Details (Bold heading + colon aligned)
   if (params.bankAccountNo) {
     doc.setFont("helvetica", "bold");
@@ -976,6 +976,16 @@ export function buildInvoicePdfBuffer(params: InvoiceEmailParams): Buffer {
     }
     y += 6;
   }
+
+  // Notes after Bank Details
+  const invoiceNotes =
+    params.notes ||
+    "Receiver (XPERT WEB SOLUTION) will be responsible for all Government Taxes & Levies incurred in INDIA.";
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  const noteLines = doc.splitTextToSize(`NOTES: ${invoiceNotes}`, 176);
+  doc.text(noteLines, 14, y);
+  y += noteLines.length * 5 + 4;
 
   // Bottom divider line
   doc.setDrawColor(15, 23, 42);
@@ -1037,20 +1047,24 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
             </td>
           </tr>
 
-          <!-- INVOICE NO, DATE, BILLING MONTH in one proper line -->
+          <!-- INVOICE NO, DATE, BILLING MONTH (stacked 2-column rows) -->
           <tr>
             <td style="padding:4px 26px 18px 26px;background-color:#ffffff;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:14px;color:#0f172a;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;font-size:14px;color:#0f172a;padding:8px 0;">
                 <tr>
-                  <td align="left" style="padding:10px 4px;">
-                    <strong>INVOICE NO:</strong> ${params.invoiceNumber}
-                  </td>
-                  <td align="center" style="padding:10px 4px;">
-                    <strong>DATE:</strong> ${params.invoiceDate}
-                  </td>
-                  <td align="right" style="padding:10px 4px;">
-                    <strong>BILLING MONTH:</strong> ${params.billingMonth}
-                  </td>
+                  <td style="padding:3px 24px 3px 4px;width:160px;font-weight:600;color:#334155;">INVOICE NO:</td>
+                  <td align="right" style="padding:3px 4px;font-weight:700;color:#0f172a;width:200px;">${params.invoiceNumber}</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td style="padding:3px 24px 3px 4px;font-weight:600;color:#334155;">DATE:</td>
+                  <td align="right" style="padding:3px 4px;font-weight:700;color:#0f172a;">${params.invoiceDate}</td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <td style="padding:3px 24px 3px 4px;font-weight:600;color:#334155;">BILLING MONTH:</td>
+                  <td align="right" style="padding:3px 4px;font-weight:700;color:#0f172a;">${params.billingMonth}</td>
+                  <td></td>
                 </tr>
               </table>
 
@@ -1078,12 +1092,6 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
                   </tr>
                 </tbody>
               </table>
-
-              ${params.comments ? `
-              <div style="margin-top:14px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:8px;background-color:#ffffff;font-size:14px;color:#0f172a;font-weight:700;">
-                <strong>COMMENTS:</strong> ${params.comments}
-              </div>
-              ` : ""}
 
               ${params.bankAccountNo ? `
               <div style="margin-top:16px;padding:14px 16px;border:1px solid #cbd5e1;border-radius:8px;background-color:#ffffff;font-size:14px;color:#0f172a;">
@@ -1114,6 +1122,10 @@ export async function sendInvoiceEmail(params: InvoiceEmailParams) {
                 </table>
               </div>
               ` : ""}
+
+              <div style="margin-top:14px;padding:12px 14px;border:1px solid #cbd5e1;border-radius:8px;background-color:#ffffff;font-size:14px;color:#0f172a;">
+                <strong>NOTES:</strong> ${params.notes || "Receiver (XPERT WEB SOLUTION) will be responsible for all Government Taxes & Levies incurred in INDIA."}
+              </div>
             </td>
           </tr>
 

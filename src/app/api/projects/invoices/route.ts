@@ -194,6 +194,7 @@ export async function POST(request: NextRequest) {
         bankBranch,
         receiverAddress,
         ccAdminEmail: ccAdmin,
+        notes,
       });
 
       // Audit Log
@@ -458,6 +459,7 @@ export async function POST(request: NextRequest) {
         bankBranch: inv.bank_branch,
         receiverAddress: inv.receiver_address,
         ccAdminEmail: inv.cc_admin_email,
+        notes: inv.notes,
       });
 
       await executeDb(`UPDATE project_invoices SET email_sent_at = NOW() WHERE id = ?`, [id]);
