@@ -27,7 +27,7 @@ interface LastLoginUser {
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { currentUser, setCurrentUser } = usePortal();
+  const { setCurrentUser } = usePortal();
 
   const [mode, setMode] = useState<"credentials" | "verify" | "forgot">("credentials");
   const [forgotStep, setForgotStep] = useState<"email" | "reset">("email");
@@ -48,16 +48,6 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const reason = params.get("reason");
-    if (currentUser && reason !== "timeout" && reason !== "locked") {
-      router.replace("/admin");
-      return;
-    }
-  }, [currentUser, router]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
