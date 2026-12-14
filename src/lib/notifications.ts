@@ -85,70 +85,31 @@ export async function createSystemNotification(payload: SystemNotificationPayloa
           `;
         }
 
-        const emailHtml = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>${payload.title}</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 24px; color: #1e293b;">
-  <div style="max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
-    <!-- Header -->
-    <div style="background: linear-gradient(135deg, #090e1a 0%, #1e3a8a 100%); padding: 28px 32px; color: #ffffff;">
-      <div style="display: inline-block; background: #ffffff; padding: 6px 14px; border-radius: 10px; margin-bottom: 14px;">
-        <img src="https://www.xpertwebsolution.com/logo.png" alt="Xpert Web Solution" style="height: 32px; width: auto; display: block;" />
-      </div>
-      <div style="display: flex; align-items: center; justify-content: space-between;">
-        <div style="font-size: 18px; font-weight: 800; letter-spacing: -0.5px; color: #ffffff;">
-          ${COMPANY_INFO.name}
-        </div>
-      </div>
-      <div style="margin-top: 10px;">
-        <span style="background: ${currentBadge.color}; color: #ffffff; padding: 4px 12px; border-radius: 20px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; display: inline-block;">
-          ${currentBadge.label}
-        </span>
-      </div>
-      <h2 style="font-size: 20px; font-weight: 800; margin: 12px 0 4px 0; color: #ffffff; line-height: 1.3;">
-        ${payload.title}
-      </h2>
-      <p style="margin: 0; font-size: 12px; color: #94a3b8;">
-        Dispatched automatically from www.xpertwebsolution.com
-      </p>
-    </div>
+        const { buildBrandedEmailTemplate } = await import("@/lib/mailer");
+        const cleanTitle = payload.title
+          .replace(/\[([^\]]+)\]\s*/g, "$1: ")
+          .replace(/:\s*:/g, ":")
+          .replace(/_/g, " ")
+          .trim();
 
-    <!-- Body -->
-    <div style="padding: 28px 32px;">
-      <div style="font-size: 14px; line-height: 1.6; color: #334155; white-space: pre-wrap; background: #ffffff;">${payload.message}</div>
-
-      ${metadataRows}
-
-      <div style="margin: 28px 0 16px; text-align: center;">
-        <a href="https://www.xpertwebsolution.com${link}" 
-           style="background: #2563eb; color: #ffffff; padding: 12px 28px; border-radius: 10px; font-weight: 700; text-decoration: none; font-size: 13px; display: inline-block;">
-          Open in Admin Console &rarr;
-        </a>
-      </div>
-    </div>
-
-    <!-- Footer -->
-    <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 32px; text-align: center; font-size: 11px; color: #64748b; line-height: 1.6;">
-      <p style="margin: 0; font-weight: 700; color: #0f172a;">${COMPANY_INFO.name}</p>
-      <p style="margin: 2px 0 0;">505 - VALAM HUB, THE BUSINESS HARBOUR, NEAR KAPURAI CHOWKDI, NH-8, VADODARA - 390024 GUJARAT STATE, INDIA</p>
-      <p style="margin: 4px 0 0;">
-        Web: <a href="https://www.xpertwebsolution.com" style="color: #2563eb; text-decoration: none;">www.xpertwebsolution.com</a> &bull; Phone: +91 84888 99089 &bull; Recipient: ${recipient}
-      </p>
-    </div>
-  </div>
-</body>
-</html>
+        const emailBodyHtml = `
+          <div style="font-size: 14px; line-height: 1.65; color: #334155; white-space: pre-wrap; background: #ffffff;">${payload.message}</div>
+          ${metadataRows}
         `;
+
+        const emailHtml = buildBrandedEmailTemplate({
+          title: cleanTitle,
+          badgeText: currentBadge.label,
+          bodyHtml: emailBodyHtml,
+          ctaLabel: "Open in Admin Console",
+          ctaUrl: `https://www.xpertwebsolution.com${link}`,
+        });
 
       const mailRes = await sendMailWithFailover({
         fromName: "Xpert Web Solution System",
         to: recipient,
         bcc: config.bccEmail && config.bccEmail !== recipient ? config.bccEmail : undefined,
-        subject: `[Notification] ${payload.title} — ${COMPANY_INFO.name}`,
+        subject: `${cleanTitle} — ${COMPANY_INFO.name}`,
         html: emailHtml,
       });
 

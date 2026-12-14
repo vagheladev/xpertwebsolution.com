@@ -558,7 +558,7 @@ export async function generateAndDeliverClientReport(params: {
     await sendMailWithFailover({
       fromName: `${COMPANY_INFO.name} SEO`,
       to: recipient,
-      subject: `[SEO Report] ${project.project_name} — ${periodKey}`,
+      subject: `SEO Report: ${project.project_name} — ${periodKey}`,
       html,
       attachments: pdfBuffer
         ? [

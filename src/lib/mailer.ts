@@ -126,16 +126,39 @@ function getLogoAttachmentIfExists() {
   return null;
 }
 
+export function cleanEmailSubject(subject: string): string {
+  const acronyms = new Set(["OTP", "API", "PDF", "SEO", "URL", "CRM", "HR", "2FA", "IP", "SMTP", "DB", "UI", "AI", "PIN", "SLA"]);
+  let out = String(subject || "")
+    .replace(/\[([^\]]+)\]\s*/g, "$1: ")
+    .replace(/:\s*:/g, ":")
+    .trim();
+  // Convert UPPER_SNAKE_CASE or snake_case tokens (containing '_') to clean Title Case words
+  out = out.replace(/\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b/g, (token) =>
+    token
+      .split("_")
+      .filter(Boolean)
+      .map((w) => {
+        const up = w.toUpperCase();
+        if (acronyms.has(up)) return up;
+        return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      })
+      .join(" ")
+  );
+  return out.replace(/:\s*$/, "").trim();
+}
+
 function normalizeBrandedHtmlAndAttachments(html: string, subject: string, existingAttachments?: any[]) {
   let finalHtml = html || "";
   if (!finalHtml.includes("XWS_BRANDED_TEMPLATE")) {
     const bodyMatch = finalHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
     let innerHtml = bodyMatch ? bodyMatch[1] : finalHtml;
+    // Strip legacy outer dark/colored headers & footers so emails never render a double header
     innerHtml = innerHtml
+      .replace(/<div\s+class=["']header["'][^>]*>[\s\S]*?(?=<div\s+class=["']content["'][^>]*>)/i, "")
+      .replace(/<div\s+class=["']footer["'][^>]*>[\s\S]*?<\/div>\s*(?:<\/div>\s*)?$/i, "")
       .replace(/max-width:\s*(?:580|600|620|640|680|700)px/gi, "width: 100%; max-width: 100%")
       .replace(/https:\/\/www\.xpertwebsolution\.com\/logo\.png/gi, `cid:${XWS_LOGO_CID}`);
-    const cleanTitle = subject
-      .replace(/^\[[^\]]+\]\s*/g, "")
+    const cleanTitle = cleanEmailSubject(subject)
       .replace(/\s*[—–-]\s*Xpert Web Solution.*$/i, "")
       .trim() || COMPANY_INFO.name;
     finalHtml = buildBrandedEmailTemplate({
@@ -331,9 +354,10 @@ export async function sendMailWithFailover(options: SendMailOptions): Promise<Se
   const secondaryDetails = secondaryKey === "gmail" ? config.gmail : config.server;
   const defaultFromName = options.fromName || COMPANY_INFO.name;
   const resolvedBcc = mergeBccRecipients(options.bcc, config.bccEmail);
+  const sanitizedSubject = cleanEmailSubject(options.subject);
   const { finalHtml, attachments } = normalizeBrandedHtmlAndAttachments(
     options.html,
-    options.subject,
+    sanitizedSubject,
     options.attachments
   );
 
@@ -348,7 +372,7 @@ export async function sendMailWithFailover(options: SendMailOptions): Promise<Se
       replyTo: options.replyTo,
       cc: options.cc,
       bcc: resolvedBcc,
-      subject: options.subject,
+      subject: sanitizedSubject,
       html: finalHtml,
       text: options.text,
       attachments,
@@ -376,7 +400,7 @@ export async function sendMailWithFailover(options: SendMailOptions): Promise<Se
         replyTo: options.replyTo,
         cc: options.cc,
         bcc: resolvedBcc,
-        subject: options.subject,
+        subject: sanitizedSubject,
         html: finalHtml,
         text: options.text,
         attachments,

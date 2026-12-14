@@ -8,6 +8,11 @@ function getMonthUpper(date: Date = new Date()): string {
   return date.toLocaleString("en-US", { month: "long" }).toUpperCase();
 }
 
+// Monthly invoices are generated for the previous calendar month (e.g., Dec 2026 -> NOVEMBER 2026)
+function getPreviousMonthDate(date: Date = new Date()): Date {
+  return new Date(date.getFullYear(), date.getMonth() - 1, 1);
+}
+
 function getFormattedDate(date: Date = new Date()): string {
   const day = date.getDate();
   const month = date.getMonth() + 1;
@@ -118,7 +123,9 @@ export async function POST(request: NextRequest) {
 
       const proj = projects[0];
       const now = new Date();
-      const billingMonthStr = (customMonth || `${getMonthUpper(now)} ${now.getFullYear()}`).trim();
+      const prevMonthDate = getPreviousMonthDate(now);
+      const defaultBillingMonthStr = `${getMonthUpper(prevMonthDate)} ${prevMonthDate.getFullYear()}`;
+      const billingMonthStr = (customMonth || defaultBillingMonthStr).trim();
       const cleanItems =
         Array.isArray(items) && items.length > 0
           ? items
@@ -315,7 +322,8 @@ export async function POST(request: NextRequest) {
 
       const generated: any[] = [];
       const now = new Date();
-      const currentMonthStr = `${getMonthUpper(now)} ${now.getFullYear()}`;
+      const prevMonthDate = getPreviousMonthDate(now);
+      const currentMonthStr = `${getMonthUpper(prevMonthDate)} ${prevMonthDate.getFullYear()}`;
 
       for (const proj of monthlyProjects) {
         // Check if invoice for this month already exists
@@ -326,13 +334,15 @@ export async function POST(request: NextRequest) {
 
         if (existing.length === 0) {
           const invoiceAmount = Number(proj.monthly_amount || 10000.0);
-          const monthPrefix = getMonthUpper(now);
+          const monthPrefix = getMonthUpper(prevMonthDate);
           const randomSeq = Math.floor(10 + Math.random() * 89);
           const invoiceNumber = `XWS/${monthPrefix}/${randomSeq}`;
 
           const clientCompany = proj.client_company || proj.client_name || "Enterprise Client";
           const invoiceTitle = `INVOICE FOR IT SOFTWARE SUPPORT FOR ${currentMonthStr}`;
-          const description = `SOFTWARE SUPPORT FOR ${currentMonthStr} ${proj.title.toUpperCase()} - ${clientCompany.toUpperCase()}`;
+          const description =
+            proj.invoice_description ||
+            `SOFTWARE SUPPORT FOR ${currentMonthStr} ${proj.title.toUpperCase()} - ${clientCompany.toUpperCase()}`;
           const invoiceDateStr = now.toISOString().slice(0, 10);
 
           const receiverAddress =

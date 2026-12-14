@@ -1519,8 +1519,9 @@ export default function AdminDashboardPage() {
   const handleOpenGenerateInvoiceModal = (proj: any) => {
     setTargetProjectForInvoice(proj);
     const now = new Date();
-    const mName = now.toLocaleString("en-US", { month: "long" }).toUpperCase();
-    const billingStr = `${mName} ${now.getFullYear()}`;
+    const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const mName = prevMonth.toLocaleString("en-US", { month: "long" }).toUpperCase();
+    const billingStr = `${mName} ${prevMonth.getFullYear()}`;
     const defaultAmt = String(proj.monthly_amount || 10000);
     setInvoiceBillingMonth(billingStr);
     setInvoiceCustomAmount(defaultAmt);
@@ -4704,8 +4705,9 @@ export default function AdminDashboardPage() {
                                 setSelectedInvoiceModal(matchingInvoices[0]);
                               } else {
                                 const now = new Date();
-                                const mName = now.toLocaleString("en-US", { month: "long" }).toUpperCase();
-                                const billingMonthStr = `${mName} ${now.getFullYear()}`;
+                                const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                                const mName = prevMonth.toLocaleString("en-US", { month: "long" }).toUpperCase();
+                                const billingMonthStr = `${mName} ${prevMonth.getFullYear()}`;
                                 const clientCompany = proj.client_company || proj.client_name || "Enterprise Client";
                                 setSelectedInvoiceModal({
                                   project_id: proj.id,
@@ -6805,8 +6807,39 @@ export default function AdminDashboardPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => setAdmin2faEnabled((v) => !v)}
-                      className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition-all shrink-0 ${
+                      disabled={savingSecurityControls}
+                      onClick={async () => {
+                        const nextVal = !admin2faEnabled;
+                        setAdmin2faEnabled(nextVal);
+                        setSavingSecurityControls(true);
+                        try {
+                          const res = await fetch("/api/admin/settings", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              action: "update_settings",
+                              actorId: currentUser?.id,
+                              actorName: currentUser?.name || "Admin",
+                              settings: {
+                                admin_2fa_enabled: nextVal ? "true" : "false",
+                              },
+                            }),
+                          });
+                          const data = await res.json();
+                          if (data.success) {
+                            notify(`Admin 2-Step Verification turned ${nextVal ? "ON" : "OFF"} and saved.`);
+                          } else {
+                            setAdmin2faEnabled(!nextVal);
+                            notify(data.error || "Failed to save 2-Step setting");
+                          }
+                        } catch (err: any) {
+                          setAdmin2faEnabled(!nextVal);
+                          notify(err.message || "Error saving 2-Step setting");
+                        } finally {
+                          setSavingSecurityControls(false);
+                        }
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition-all shrink-0 disabled:opacity-50 ${
                         admin2faEnabled
                           ? "bg-emerald-600 text-white border-emerald-700"
                           : "bg-slate-200 text-black border-slate-300"
@@ -6889,7 +6922,7 @@ export default function AdminDashboardPage() {
                         setSavingSecurityControls(false);
                       }
                     }}
-                    className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
                   >
                     {savingSecurityControls ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     <span>Save 2-Step &amp; Session Settings</span>

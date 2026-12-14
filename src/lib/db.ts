@@ -82,18 +82,35 @@ export async function logAudit({
       ]
     );
 
+function formatAuditLabel(raw: string): string {
+  const acronyms = new Set(["OTP", "API", "PDF", "SEO", "URL", "CRM", "HR", "2FA", "IP", "SMTP", "DB", "UI", "AI"]);
+  return String(raw || "")
+    .replace(/[\[\]]/g, "")
+    .replace(/_/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      const upper = word.toUpperCase();
+      if (acronyms.has(upper)) return upper;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
     // Auto-dispatch email alert for every audit entry if not from audit recursion
     if (module !== 'internal_notification' && action !== 'AUDIT_EMAIL_DISPATCH') {
       try {
         const { createSystemNotification } = await import('@/lib/notifications');
+        const cleanAction = formatAuditLabel(action);
+        const cleanModule = formatAuditLabel(module);
         createSystemNotification({
           type: 'system',
-          title: `[Audit Alert] ${action} (${module.toUpperCase()})`,
-          message: `Action: ${action}\nModule: ${module}\nActor: ${userName || 'System'} (ID: ${numericUserId || 'N/A'})\nDetails: ${details || 'N/A'}\nIP: ${ipAddress}`,
+          title: `Audit Alert: ${cleanAction} (${cleanModule})`,
+          message: `Action: ${cleanAction}\nModule: ${cleanModule}\nActor: ${userName || 'System'} (ID: ${numericUserId || 'N/A'})\nDetails: ${details || 'N/A'}\nIP: ${ipAddress}`,
           link: '/admin',
           metadata: {
-            action,
-            module,
+            action: cleanAction,
+            module: cleanModule,
             actor: userName || 'System',
             actor_id: numericUserId || 'N/A',
             record_id: recordId || 'N/A',
