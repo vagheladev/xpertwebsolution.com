@@ -47,6 +47,25 @@ export async function ensureTaskColumns() {
         INDEX idx_task_deliv_task (task_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
+
+    await executeDb(`
+      CREATE TABLE IF NOT EXISTS task_comments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        task_id INT NOT NULL,
+        author_user_id INT NULL,
+        author_name VARCHAR(150) NOT NULL,
+        author_email VARCHAR(200) NULL,
+        author_role VARCHAR(40) NOT NULL DEFAULT 'employee',
+        comment_text TEXT NOT NULL,
+        is_edited TINYINT(1) NOT NULL DEFAULT 0,
+        is_deleted TINYINT(1) NOT NULL DEFAULT 0,
+        deleted_by_name VARCHAR(150) NULL,
+        deleted_at DATETIME NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_task_comments_task (task_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
   } catch (err) {}
 
   columnsEnsured = true;

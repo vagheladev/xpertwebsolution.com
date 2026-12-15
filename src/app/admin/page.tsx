@@ -296,6 +296,7 @@ export default function AdminDashboardPage() {
   const [cronMonthlyInvoiceTime, setCronMonthlyInvoiceTime] = useState("09:30");
   const [savingCronSettings, setSavingCronSettings] = useState(false);
   const [runningCronJobKey, setRunningCronJobKey] = useState<string | null>(null);
+  const [dynamicCronJobs, setDynamicCronJobs] = useState<any[]>([]);
 
   // Profile Edit Form State
   const [editAdminEmail, setEditAdminEmail] = useState("admin@xpertwebsolution.com");
@@ -432,6 +433,12 @@ export default function AdminDashboardPage() {
   const [completeUploadProgress, setCompleteUploadProgress] = useState<number>(0);
   const [completeWaitSeconds, setCompleteWaitSeconds] = useState<number>(0);
   const [sendingTaskReminder, setSendingTaskReminder] = useState(false);
+  const [commentsTaskModal, setCommentsTaskModal] = useState<any | null>(null);
+  const [newTaskCommentText, setNewTaskCommentText] = useState("");
+  const [commentMenuOpenId, setCommentMenuOpenId] = useState<number | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
+  const [savingComment, setSavingComment] = useState(false);
 
   // YouTube Growth & Business Videos State
   const [youtubeVideos, setYoutubeVideos] = useState<any[]>([]);
@@ -784,6 +791,9 @@ export default function AdminDashboardPage() {
             serverTimezone: d.serverTime.serverTimezone || "UTC",
             fetchedAtMs: Date.now(),
           });
+        }
+        if (Array.isArray(d.cronJobs)) {
+          setDynamicCronJobs(d.cronJobs);
         }
         if (d.settings) {
           setSettingsMap(d.settings);
@@ -4218,6 +4228,208 @@ export default function AdminDashboardPage() {
                   </table>
                 </div>
               </div>
+
+              {/* Task Two-Way Comments Modal */}
+              {commentsTaskModal && (() => {
+                const liveTask = tasks.find((tk) => tk.id === commentsTaskModal.id) || commentsTaskModal;
+                const taskComments: any[] = Array.isArray(liveTask.comments) ? liveTask.comments : [];
+                return (
+                  <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+                    <div className="bg-white rounded-3xl border border-slate-200 max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+                        <div>
+                          <h3 className="text-base font-extrabold text-slate-900">
+                            Task Discussion &amp; Comments ({taskComments.length})
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Task: <strong className="text-slate-800">{liveTask.title}</strong> &bull; Email alerts auto-send between Employee &amp; Admin.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setCommentsTaskModal(null)}
+                          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                        {taskComments.length === 0 ? (
+                          <p className="text-xs text-slate-500 py-6 text-center">No comments yet. Start the discussion below.</p>
+                        ) : (
+                          taskComments.map((cm: any) => {
+                            const isDeleted = Boolean(cm.is_deleted);
+                            const isEditingThis = editingCommentId === cm.id;
+                            return (
+                              <div key={cm.id} className="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5 relative">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2 text-xs">
+                                    <strong className="text-slate-900">{cm.author_name}</strong>
+                                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${
+                                      cm.author_role === "admin" || cm.author_role === "super_admin"
+                                        ? "bg-indigo-100 text-indigo-800"
+                                        : "bg-emerald-100 text-emerald-800"
+                                    }`}>
+                                      {cm.author_role}
+                                    </span>
+                                    <span className="text-[10px] font-mono text-slate-400">
+                                      {cm.created_at ? new Date(cm.created_at).toLocaleString("en-IN") : ""}
+                                      {Boolean(cm.is_edited) && !isDeleted ? " (edited)" : ""}
+                                    </span>
+                                  </div>
+
+                                  {!isDeleted && (
+                                    <div className="relative">
+                                      <button
+                                        type="button"
+                                        onClick={() => setCommentMenuOpenId(commentMenuOpenId === cm.id ? null : cm.id)}
+                                        className="px-2 py-0.5 rounded-lg hover:bg-slate-200 text-slate-600 font-extrabold text-xs"
+                                        title="Edit or Delete comment"
+                                      >
+                                        ...
+                                      </button>
+                                      {commentMenuOpenId === cm.id && (
+                                        <div className="absolute right-0 mt-1 w-28 rounded-xl bg-white border border-slate-200 shadow-lg py-1 z-20 text-xs">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setEditingCommentId(cm.id);
+                                              setEditingCommentText(cm.comment_text);
+                                              setCommentMenuOpenId(null);
+                                            }}
+                                            className="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 font-semibold"
+                                          >
+                                            Edit
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={async () => {
+                                              setCommentMenuOpenId(null);
+                                              const r = await fetch(
+                                                `/api/tasks/comments?commentId=${cm.id}&deletedBy=${encodeURIComponent(currentUser?.name || "Admin")}`,
+                                                { method: "DELETE" }
+                                              );
+                                              const d = await r.json();
+                                              if (d.success) {
+                                                notify("Comment deleted.");
+                                                fetchData();
+                                              }
+                                            }}
+                                            className="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-700 font-semibold"
+                                          >
+                                            Delete
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+
+                                {isDeleted ? (
+                                  <p className="text-xs italic text-slate-500">
+                                    This comment was deleted by {cm.deleted_by_name || "someone"}.
+                                  </p>
+                                ) : isEditingThis ? (
+                                  <div className="space-y-2 pt-1">
+                                    <textarea
+                                      rows={2}
+                                      value={editingCommentText}
+                                      onChange={(e) => setEditingCommentText(e.target.value)}
+                                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                                    />
+                                    <div className="flex justify-end gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingCommentId(null)}
+                                        className="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold"
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          const r = await fetch("/api/tasks/comments", {
+                                            method: "PUT",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({ commentId: cm.id, commentText: editingCommentText }),
+                                          });
+                                          const d = await r.json();
+                                          if (d.success) {
+                                            setEditingCommentId(null);
+                                            notify("Comment updated.");
+                                            fetchData();
+                                          }
+                                        }}
+                                        className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold"
+                                      >
+                                        Save
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">{cm.comment_text}</p>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!newTaskCommentText.trim()) return;
+                          setSavingComment(true);
+                          try {
+                            const r = await fetch("/api/tasks/comments", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                taskId: liveTask.id,
+                                authorUserId: currentUser?.id,
+                                authorName: currentUser?.name || "Admin",
+                                authorEmail: currentUser?.email || "",
+                                authorRole: currentUser?.role || "admin",
+                                commentText: newTaskCommentText,
+                              }),
+                            });
+                            const d = await r.json();
+                            if (d.success) {
+                              setNewTaskCommentText("");
+                              notify("Comment posted & email notification sent!");
+                              fetchData();
+                            } else {
+                              alert(d.message || "Failed to post comment");
+                            }
+                          } finally {
+                            setSavingComment(false);
+                          }
+                        }}
+                        className="pt-3 border-t border-slate-100 space-y-2 shrink-0"
+                      >
+                        <textarea
+                          rows={2}
+                          required
+                          value={newTaskCommentText}
+                          onChange={(e) => setNewTaskCommentText(e.target.value)}
+                          placeholder="Write a comment or update (auto-emails Employee / Admin)..."
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white"
+                        />
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            disabled={savingComment}
+                            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50"
+                          >
+                            {savingComment ? "Posting & Emailing..." : "Post Comment"}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -5721,6 +5933,18 @@ export default function AdminDashboardPage() {
                                       </div>
                                     )
                                   )}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCommentsTaskModal(t);
+                                      setNewTaskCommentText("");
+                                      setCommentMenuOpenId(null);
+                                      setEditingCommentId(null);
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold"
+                                  >
+                                    Comments ({Array.isArray(t.comments) ? t.comments.length : 0})
+                                  </button>
                                   {isFullAdmin && (
                                     <button
                                       type="button"
@@ -7573,216 +7797,108 @@ export default function AdminDashboardPage() {
                   </select>
                 </div>
 
-                {/* All Cron Jobs Table */}
+                {/* All Cron Jobs Table (Auto-Synced from Central Cron Registry) */}
                 <div className="overflow-x-auto rounded-2xl border border-slate-200">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
-                        <th className="py-3 px-4 font-extrabold">Cron Job</th>
-                        <th className="py-3 px-4 font-extrabold">Schedule / Frequency</th>
+                        <th className="py-3 px-4 font-extrabold">Cron Job ({dynamicCronJobs.length})</th>
+                        <th className="py-3 px-4 font-extrabold">Frequency</th>
                         <th className="py-3 px-4 font-extrabold">Run Time ({systemTimezone})</th>
                         <th className="py-3 px-4 font-extrabold">Status</th>
                         <th className="py-3 px-4 font-extrabold text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 bg-white">
-                      {/* 1. Daily Pending Task Reminder */}
-                      <tr>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">Daily Pending Task Reminder</div>
-                          <div className="text-[11px] text-slate-500">Emails pending tasks &amp; deadlines to assigned users</div>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-700">Daily</td>
-                        <td className="py-3 px-4">
-                          <input
-                            type="time"
-                            value={cronTaskReminderTime}
-                            onChange={(e) => setCronTaskReminderTime(e.target.value)}
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
-                          />
-                        </td>
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => setCronTaskReminderEnabled((v) => !v)}
-                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
-                              cronTaskReminderEnabled
-                                ? "bg-emerald-600 text-white border-emerald-700"
-                                : "bg-slate-200 text-slate-800 border-slate-300"
-                            }`}
-                          >
-                            {cronTaskReminderEnabled ? "ON" : "OFF"}
-                          </button>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            type="button"
-                            disabled={runningCronJobKey === "task_reminder"}
-                            onClick={async () => {
-                              setRunningCronJobKey("task_reminder");
-                              try {
-                                const r = await fetch("/api/tasks/daily-reminder");
-                                const d = await r.json();
-                                notify(d.success ? `Task reminder ran (${d.usersNotified || 0} users notified)` : d.error || "Failed");
-                              } catch (e: any) {
-                                notify(e.message);
-                              } finally {
-                                setRunningCronJobKey(null);
-                              }
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
-                          >
-                            {runningCronJobKey === "task_reminder" ? "Running..." : "Run Now"}
-                          </button>
-                        </td>
-                      </tr>
-
-                      {/* 2. Daily Site Monitor */}
-                      <tr>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">Daily Website, SEO &amp; Performance Monitor</div>
-                          <div className="text-[11px] text-slate-500">Audits mobile responsiveness, SEO keywords &amp; sends PDF reports</div>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-700">Daily</td>
-                        <td className="py-3 px-4">
-                          <input
-                            type="time"
-                            value={cronSiteMonitorTime}
-                            onChange={(e) => setCronSiteMonitorTime(e.target.value)}
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
-                          />
-                        </td>
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => setCronSiteMonitorEnabled((v) => !v)}
-                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
-                              cronSiteMonitorEnabled
-                                ? "bg-emerald-600 text-white border-emerald-700"
-                                : "bg-slate-200 text-slate-800 border-slate-300"
-                            }`}
-                          >
-                            {cronSiteMonitorEnabled ? "ON" : "OFF"}
-                          </button>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            type="button"
-                            disabled={runningCronJobKey === "site_monitor"}
-                            onClick={async () => {
-                              setRunningCronJobKey("site_monitor");
-                              try {
-                                const r = await fetch("/api/site-monitor/daily");
-                                const d = await r.json();
-                                notify(d.success ? `Site monitor ran (${d.reports?.length || 0} site(s))` : d.error || "Failed");
-                              } catch (e: any) {
-                                notify(e.message);
-                              } finally {
-                                setRunningCronJobKey(null);
-                              }
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
-                          >
-                            {runningCronJobKey === "site_monitor" ? "Running..." : "Run Now"}
-                          </button>
-                        </td>
-                      </tr>
-
-                      {/* 3. Keyword Market Rank Scheduler */}
-                      <tr>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">Keyword Market Rank Scheduler</div>
-                          <div className="text-[11px] text-slate-500">Checks daily/weekly/15-day/monthly client keyword reports</div>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-700">Hourly</td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[11px] text-slate-500 font-mono">Minute :</span>
-                            <input
-                              type="number"
-                              min={0}
-                              max={59}
-                              value={cronKeywordMarketMinute}
-                              onChange={(e) => setCronKeywordMarketMinute(e.target.value)}
-                              className="w-16 px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
-                            />
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => setCronKeywordMarketEnabled((v) => !v)}
-                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
-                              cronKeywordMarketEnabled
-                                ? "bg-emerald-600 text-white border-emerald-700"
-                                : "bg-slate-200 text-slate-800 border-slate-300"
-                            }`}
-                          >
-                            {cronKeywordMarketEnabled ? "ON" : "OFF"}
-                          </button>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            type="button"
-                            disabled={runningCronJobKey === "keyword_market"}
-                            onClick={async () => {
-                              setRunningCronJobKey("keyword_market");
-                              try {
-                                const r = await fetch("/api/keyword-market/scheduler", { method: "POST" });
-                                const d = await r.json();
-                                notify(d.success ? "Keyword Market Scheduler executed!" : d.error || "Failed");
-                              } catch (e: any) {
-                                notify(e.message);
-                              } finally {
-                                setRunningCronJobKey(null);
-                              }
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
-                          >
-                            {runningCronJobKey === "keyword_market" ? "Running..." : "Run Now"}
-                          </button>
-                        </td>
-                      </tr>
-
-                      {/* 4. Monthly Retainer Auto-Invoice Cron */}
-                      <tr>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">Monthly Retainer Auto-Invoice Generator</div>
-                          <div className="text-[11px] text-slate-500">Generates previous-month support invoices for monthly projects</div>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-slate-700">Monthly</td>
-                        <td className="py-3 px-4">
-                          <input
-                            type="time"
-                            value={cronMonthlyInvoiceTime}
-                            onChange={(e) => setCronMonthlyInvoiceTime(e.target.value)}
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
-                          />
-                        </td>
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() => setCronMonthlyInvoiceEnabled((v) => !v)}
-                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
-                              cronMonthlyInvoiceEnabled
-                                ? "bg-emerald-600 text-white border-emerald-700"
-                                : "bg-slate-200 text-slate-800 border-slate-300"
-                            }`}
-                          >
-                            {cronMonthlyInvoiceEnabled ? "ON" : "OFF"}
-                          </button>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            type="button"
-                            disabled={runningCron}
-                            onClick={handleRunMonthlyCron}
-                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
-                          >
-                            {runningCron ? "Running..." : "Run Now"}
-                          </button>
-                        </td>
-                      </tr>
+                      {dynamicCronJobs.map((job, idx) => (
+                        <tr key={job.key}>
+                          <td className="py-3 px-4">
+                            <div className="font-bold text-slate-900">{job.name}</div>
+                            <div className="text-[11px] text-slate-500">{job.description}</div>
+                          </td>
+                          <td className="py-3 px-4 font-mono text-slate-700 capitalize">{job.frequency}</td>
+                          <td className="py-3 px-4">
+                            {job.frequency === "hourly" ? (
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] text-slate-500 font-mono">Minute :</span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={59}
+                                  value={job.minute || "05"}
+                                  onChange={(e) => {
+                                    const next = [...dynamicCronJobs];
+                                    next[idx] = { ...job, minute: e.target.value };
+                                    setDynamicCronJobs(next);
+                                  }}
+                                  className="w-16 px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
+                                />
+                              </div>
+                            ) : (
+                              <input
+                                type="time"
+                                value={job.time || "09:00"}
+                                onChange={(e) => {
+                                  const next = [...dynamicCronJobs];
+                                  next[idx] = { ...job, time: e.target.value };
+                                  setDynamicCronJobs(next);
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
+                              />
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = [...dynamicCronJobs];
+                                next[idx] = { ...job, enabled: !job.enabled };
+                                setDynamicCronJobs(next);
+                              }}
+                              className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
+                                job.enabled
+                                  ? "bg-emerald-600 text-white border-emerald-700"
+                                  : "bg-slate-200 text-slate-800 border-slate-300"
+                              }`}
+                            >
+                              {job.enabled ? "ON" : "OFF"}
+                            </button>
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            {job.key === "db_backup_daily" && (
+                              <a
+                                href="/api/admin/db-backup?download=1"
+                                className="inline-block px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] border border-emerald-200"
+                              >
+                                Download .sql.gz
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              disabled={runningCronJobKey === job.key}
+                              onClick={async () => {
+                                setRunningCronJobKey(job.key);
+                                try {
+                                  const r = await fetch(job.endpoint, {
+                                    method: job.method || "GET",
+                                    headers: job.payload ? { "Content-Type": "application/json" } : undefined,
+                                    body: job.payload ? JSON.stringify(job.payload) : undefined,
+                                  });
+                                  const d = await r.json();
+                                  notify(d.success ? `${job.name} executed successfully!` : d.error || "Failed");
+                                } catch (e: any) {
+                                  notify(e.message || "Cron execution error");
+                                } finally {
+                                  setRunningCronJobKey(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
+                            >
+                              {runningCronJobKey === job.key ? "Running..." : "Run Now"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
@@ -7794,22 +7910,25 @@ export default function AdminDashboardPage() {
                     onClick={async () => {
                       setSavingCronSettings(true);
                       try {
+                        const dynamicSettings: Record<string, string> = {
+                          system_timezone: systemTimezone,
+                        };
+                        for (const job of dynamicCronJobs) {
+                          dynamicSettings[`cron_${job.key}_enabled`] = job.enabled ? "true" : "false";
+                          if (job.frequency === "hourly") {
+                            dynamicSettings[`cron_${job.key}_minute`] = String(
+                              Math.max(0, Math.min(59, Number(job.minute) || 5))
+                            ).padStart(2, "0");
+                          } else {
+                            dynamicSettings[`cron_${job.key}_time`] = job.time || "09:00";
+                          }
+                        }
                         const res = await fetch("/api/admin/settings", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({
                             action: "update_settings",
-                            settings: {
-                              system_timezone: systemTimezone,
-                              cron_task_reminder_enabled: cronTaskReminderEnabled ? "true" : "false",
-                              cron_task_reminder_time: cronTaskReminderTime,
-                              cron_site_monitor_enabled: cronSiteMonitorEnabled ? "true" : "false",
-                              cron_site_monitor_time: cronSiteMonitorTime,
-                              cron_keyword_market_enabled: cronKeywordMarketEnabled ? "true" : "false",
-                              cron_keyword_market_minute: String(Math.max(0, Math.min(59, Number(cronKeywordMarketMinute) || 5))).padStart(2, "0"),
-                              cron_monthly_invoice_enabled: cronMonthlyInvoiceEnabled ? "true" : "false",
-                              cron_monthly_invoice_time: cronMonthlyInvoiceTime,
-                            },
+                            settings: dynamicSettings,
                             actorId: currentUser?.id,
                             actorName: currentUser?.name || "Admin",
                           }),

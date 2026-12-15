@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryDb, executeDb, logAudit } from "@/lib/db";
 import { sendTestSmtpEmail } from "@/lib/mailer";
 import { createSystemNotification } from "@/lib/notifications";
+import { CRON_REGISTRY } from "@/lib/cron-registry";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,9 +25,24 @@ export async function GET(request: NextRequest) {
     const configuredTimezone = settings.system_timezone || "Asia/Kolkata";
     const serverTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
+    const cronJobs = CRON_REGISTRY.map((j) => {
+      const enRaw = settings[`cron_${j.key}_enabled`];
+      const enabled =
+        enRaw !== undefined && enRaw !== ""
+          ? enRaw !== "false" && enRaw !== "0" && enRaw !== "off"
+          : j.defaultEnabled;
+      return {
+        ...j,
+        enabled,
+        time: settings[`cron_${j.key}_time`] || j.defaultTime || "",
+        minute: settings[`cron_${j.key}_minute`] || j.defaultMinute || "",
+      };
+    });
+
     return NextResponse.json({
       success: true,
       settings,
+      cronJobs,
       notifications,
       unreadCount,
       serverTime: {

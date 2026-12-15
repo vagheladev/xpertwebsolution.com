@@ -27,19 +27,19 @@ export async function register() {
 
   const globalForScheduler = globalThis as unknown as {
     xwsTaskReminderStarted?: boolean;
-    xwsLastTaskReminderDate?: string;
-    xwsLastSiteMonitorDate?: string;
-    xwsLastKeywordMarketHour?: string;
+    xwsCronLastRunMap?: Record<string, string>;
   };
 
   if (globalForScheduler.xwsTaskReminderStarted) return;
   globalForScheduler.xwsTaskReminderStarted = true;
+  if (!globalForScheduler.xwsCronLastRunMap) globalForScheduler.xwsCronLastRunMap = {};
 
-  // Check every 60 seconds using configured system_timezone & custom cron times from system_settings
+  // Dynamic 60-second scheduler iterating over CRON_REGISTRY returned by /api/admin/settings
   setInterval(async () => {
     try {
       const port = process.env.PORT || "3000";
       let cfg: Record<string, string> = {};
+      let cronJobs: any[] = [];
       try {
         const settingsRes = await fetch(`http://127.0.0.1:${port}/api/admin/settings`, {
           method: "GET",
@@ -48,6 +48,7 @@ export async function register() {
         if (settingsRes.ok) {
           const d = await settingsRes.json();
           if (d?.settings) cfg = d.settings;
+          if (Array.isArray(d?.cronJobs)) cronJobs = d.cronJobs;
         }
       } catch {}
 
@@ -59,53 +60,43 @@ export async function register() {
 
       const tz = cfg.system_timezone || "Asia/Kolkata";
       const nowInfo = getTimeInZone(new Date(), tz);
+      const dayOfMonth = nowInfo.dateStr.slice(8, 10);
+      const monthKey = nowInfo.dateStr.slice(0, 7);
       const hourKey = `${nowInfo.dateStr}-${nowInfo.hour}`;
-
       const masterEmailOn = isOn("email_notifications_enabled", true);
-      const taskTime = cfg.cron_task_reminder_time || "09:00";
-      const siteTime = cfg.cron_site_monitor_time || "23:00";
-      const kwMinute = String(Number(cfg.cron_keyword_market_minute || "5")).padStart(2, "0");
 
-      if (
-        isOn("cron_task_reminder_enabled", true) &&
-        masterEmailOn &&
-        isOn("email_notify_reminder", true) &&
-        nowInfo.hhmm === taskTime &&
-        globalForScheduler.xwsLastTaskReminderDate !== nowInfo.dateStr
-      ) {
-        globalForScheduler.xwsLastTaskReminderDate = nowInfo.dateStr;
-        await fetch(`http://127.0.0.1:${port}/api/tasks/daily-reminder`, {
-          method: "GET",
-        });
+      for (const job of cronJobs) {
+        if (!job.enabled) continue;
+        if (job.emailModuleKey && (!masterEmailOn || !isOn(`email_notify_${job.emailModuleKey}`, true))) {
+          continue;
+        }
+
+        let due = false;
+        let runStamp = nowInfo.dateStr;
+
+        if (job.frequency === "daily") {
+          due = nowInfo.hhmm === (job.time || "09:00");
+          runStamp = nowInfo.dateStr;
+        } else if (job.frequency === "monthly") {
+          due = dayOfMonth === "01" && nowInfo.hhmm === (job.time || "09:30");
+          runStamp = monthKey;
+        } else if (job.frequency === "hourly") {
+          const targetMin = String(Number(job.minute || "5")).padStart(2, "0");
+          due = nowInfo.minute === targetMin;
+          runStamp = hourKey;
+        }
+
+        if (due && globalForScheduler.xwsCronLastRunMap![job.key] !== runStamp) {
+          globalForScheduler.xwsCronLastRunMap![job.key] = runStamp;
+          await fetch(`http://127.0.0.1:${port}${job.endpoint}`, {
+            method: job.method || "GET",
+            headers: job.payload ? { "Content-Type": "application/json" } : undefined,
+            body: job.payload ? JSON.stringify(job.payload) : undefined,
+          }).catch(() => {});
+        }
       }
 
-      if (
-        isOn("cron_site_monitor_enabled", true) &&
-        masterEmailOn &&
-        isOn("email_notify_site_monitor", true) &&
-        nowInfo.hhmm === siteTime &&
-        globalForScheduler.xwsLastSiteMonitorDate !== nowInfo.dateStr
-      ) {
-        globalForScheduler.xwsLastSiteMonitorDate = nowInfo.dateStr;
-        await fetch(`http://127.0.0.1:${port}/api/site-monitor/daily`, {
-          method: "GET",
-        });
-      }
-
-      if (
-        isOn("cron_keyword_market_enabled", true) &&
-        masterEmailOn &&
-        isOn("email_notify_seo_report", true) &&
-        nowInfo.minute === kwMinute &&
-        globalForScheduler.xwsLastKeywordMarketHour !== hourKey
-      ) {
-        globalForScheduler.xwsLastKeywordMarketHour = hourKey;
-        await fetch(`http://127.0.0.1:${port}/api/keyword-market/scheduler`, {
-          method: "POST",
-        });
-      }
-
-      // Occasions & Gujarati Calendar cron check (personal wishes at configured send_time + scheduled festival campaigns)
+      // Always allow scheduled festival campaigns check on /api/occasions/cron
       await fetch(`http://127.0.0.1:${port}/api/occasions/cron`, {
         method: "GET",
         cache: "no-store",

@@ -114,9 +114,19 @@ export async function GET(req: Request) {
         arr.push(d);
         byTask.set(d.task_id, arr);
       }
+      const commentsRows: any[] = await queryDb(
+        `SELECT * FROM task_comments ORDER BY created_at ASC, id ASC`
+      ).catch(() => []);
+      const commentsByTask = new Map<number, any[]>();
+      for (const cm of commentsRows) {
+        const arr = commentsByTask.get(cm.task_id) || [];
+        arr.push(cm);
+        commentsByTask.set(cm.task_id, arr);
+      }
       const enriched = tasks.map((t) => ({
         ...t,
         deliverables: byTask.get(t.id) || [],
+        comments: commentsByTask.get(t.id) || [],
       }));
       return NextResponse.json({ success: true, tasks: enriched });
     }
