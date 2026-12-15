@@ -263,14 +263,6 @@ export default function AdminDashboardPage() {
   // Settings State
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>({});
   const [savingSettings, setSavingSettings] = useState(false);
-  const [adminHeaderColor, setAdminHeaderColor] = useState("#ffffff");
-  const [adminHeaderTextColor, setAdminHeaderTextColor] = useState("#0f172a");
-  const [adminSidebarColor, setAdminSidebarColor] = useState("#ffffff");
-  const [adminSidebarTextColor, setAdminSidebarTextColor] = useState("#1e293b");
-  const [adminCenterColor, setAdminCenterColor] = useState("#f8fafc");
-  const [adminCenterTextColor, setAdminCenterTextColor] = useState("#0f172a");
-  const [adminAccentColor, setAdminAccentColor] = useState("#4f46e5");
-  const [savingLayoutColors, setSavingLayoutColors] = useState(false);
   const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(true);
   const [emailNotifyModules, setEmailNotifyModules] = useState<Record<string, boolean>>({
     inquiry: true,
@@ -868,35 +860,6 @@ export default function AdminDashboardPage() {
           }
           if (d.settings.cron_monthly_invoice_time) setCronMonthlyInvoiceTime(d.settings.cron_monthly_invoice_time);
 
-          if (d.settings.admin_header_color) {
-            setAdminHeaderColor(d.settings.admin_header_color);
-            try { localStorage.setItem("xws_admin_header_color", d.settings.admin_header_color); } catch {}
-          }
-          if (d.settings.admin_header_text_color) {
-            setAdminHeaderTextColor(d.settings.admin_header_text_color);
-            try { localStorage.setItem("xws_admin_header_text_color", d.settings.admin_header_text_color); } catch {}
-          }
-          if (d.settings.admin_sidebar_color) {
-            setAdminSidebarColor(d.settings.admin_sidebar_color);
-            try { localStorage.setItem("xws_admin_sidebar_color", d.settings.admin_sidebar_color); } catch {}
-          }
-          if (d.settings.admin_sidebar_text_color) {
-            setAdminSidebarTextColor(d.settings.admin_sidebar_text_color);
-            try { localStorage.setItem("xws_admin_sidebar_text_color", d.settings.admin_sidebar_text_color); } catch {}
-          }
-          if (d.settings.admin_center_color) {
-            setAdminCenterColor(d.settings.admin_center_color);
-            try { localStorage.setItem("xws_admin_center_color", d.settings.admin_center_color); } catch {}
-          }
-          if (d.settings.admin_center_text_color) {
-            setAdminCenterTextColor(d.settings.admin_center_text_color);
-            try { localStorage.setItem("xws_admin_center_text_color", d.settings.admin_center_text_color); } catch {}
-          }
-          if (d.settings.admin_accent_color) {
-            setAdminAccentColor(d.settings.admin_accent_color);
-            try { localStorage.setItem("xws_admin_accent_color", d.settings.admin_accent_color); } catch {}
-          }
-
           // Company Contact, Email & Address
           if (d.settings.company_email) setCompanyEmail(d.settings.company_email);
           if (d.settings.company_sales_email) setCompanySalesEmail(d.settings.company_sales_email);
@@ -942,20 +905,16 @@ export default function AdminDashboardPage() {
     fetchData();
     fetchSettingsAndNotifs();
     try {
-      const h = localStorage.getItem("xws_admin_header_color");
-      const ht = localStorage.getItem("xws_admin_header_text_color");
-      const s = localStorage.getItem("xws_admin_sidebar_color");
-      const st = localStorage.getItem("xws_admin_sidebar_text_color");
-      const c = localStorage.getItem("xws_admin_center_color");
-      const ct = localStorage.getItem("xws_admin_center_text_color");
-      const ac = localStorage.getItem("xws_admin_accent_color");
-      if (h) setAdminHeaderColor(h);
-      if (ht) setAdminHeaderTextColor(ht);
-      if (s) setAdminSidebarColor(s);
-      if (st) setAdminSidebarTextColor(st);
-      if (c) setAdminCenterColor(c);
-      if (ct) setAdminCenterTextColor(ct);
-      if (ac) setAdminAccentColor(ac);
+      [
+        "xws_admin_theme_color",
+        "xws_admin_header_color",
+        "xws_admin_header_text_color",
+        "xws_admin_sidebar_color",
+        "xws_admin_sidebar_text_color",
+        "xws_admin_center_color",
+        "xws_admin_center_text_color",
+        "xws_admin_accent_color",
+      ].forEach((k) => localStorage.removeItem(k));
     } catch {}
 
     function handleClickOutside(e: MouseEvent) {
@@ -3246,26 +3205,8 @@ export default function AdminDashboardPage() {
     );
   }
 
-  const isDarkHex = (hex: string) => {
-    const clean = (hex || "").replace("#", "");
-    if (clean.length !== 6) return false;
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return lum < 0.55;
-  };
-  const headerDark = isDarkHex(adminHeaderColor);
-  const sidebarDark = isDarkHex(adminSidebarColor);
-
   return (
-    <div
-      className="min-h-screen flex flex-col transition-colors duration-200"
-      style={{
-        backgroundColor: adminCenterColor || "#f8fafc",
-        color: adminCenterTextColor || "#0f172a",
-      }}
-    >
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
       {/* Toast Notification Banner */}
       {actionMessage && (
         <div className="fixed top-20 right-4 z-50 p-4 rounded-2xl bg-emerald-950/95 border border-emerald-700 text-white shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
@@ -3274,24 +3215,13 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* TOP MENU BAR - CONFIGURABLE HEADER & FONT COLOR */}
-      <header
-        className={`w-full h-16 flex items-center justify-between px-4 sm:px-6 shadow-[0_1px_4px_rgba(15,23,42,0.06)] z-40 border-b sticky top-0 shrink-0 backdrop-blur-xl transition-colors duration-200 ${
-          headerDark ? "border-white/15" : "border-slate-200/90"
-        }`}
-        style={{
-          backgroundColor: adminHeaderColor || "#ffffff",
-          color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a"),
-        }}
-      >
+      {/* TOP MENU BAR - STANDARD EXECUTIVE SAAS HEADER */}
+      <header className="w-full h-16 bg-white/95 backdrop-blur-md text-slate-900 flex items-center justify-between px-4 sm:px-6 shadow-xs z-40 border-b border-slate-200/80 sticky top-0 shrink-0">
         {/* Top Menu Left Side: Mobile Menu Button & Company Branding Logo */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileSidebarOpen(true)}
-            className={`lg:hidden p-2 rounded-xl transition-colors ${
-              headerDark ? "bg-white/15 hover:bg-white/25" : "bg-slate-100 hover:bg-slate-200"
-            }`}
-            style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a") }}
+            className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
             title="Open Navigation Menu"
           >
             <Menu className="w-5 h-5" />
@@ -3306,15 +3236,10 @@ export default function AdminDashboardPage() {
               />
             </div>
             <div className="hidden sm:flex flex-col leading-none">
-              <span
-                className="text-sm font-extrabold tracking-tight"
-                style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a") }}
-              >
+              <span className="text-sm font-extrabold text-slate-900 tracking-tight">
                 Xpert Web Solution
               </span>
-              <span
-                className={`text-[10px] font-semibold mt-0.5 ${headerDark ? "text-cyan-200" : "text-indigo-600"}`}
-              >
+              <span className="text-[10px] font-semibold text-indigo-600 mt-0.5">
                 Smart Web &amp; AI Innovation
               </span>
             </div>
@@ -3331,17 +3256,10 @@ export default function AdminDashboardPage() {
             className={`hidden sm:flex px-2.5 py-1.5 rounded-xl border text-[11px] font-mono font-bold items-center gap-1.5 transition-all ${
               sessionSecondsRemaining <= 20
                 ? "bg-amber-50 border-amber-300 text-amber-800 animate-pulse"
-                : headerDark
-                ? "bg-white/15 hover:bg-white/25 border-white/20"
-                : "bg-slate-100 hover:bg-slate-200 border-slate-200"
+                : "bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-700"
             }`}
-            style={
-              sessionSecondsRemaining <= 20
-                ? undefined
-                : { color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }
-            }
           >
-            <Lock className="w-3.5 h-3.5" />
+            <Lock className="w-3.5 h-3.5 text-slate-500" />
             <span>
               {String(Math.floor(sessionSecondsRemaining / 60)).padStart(2, "0")}:
               {String(sessionSecondsRemaining % 60).padStart(2, "0")}
@@ -3352,14 +3270,9 @@ export default function AdminDashboardPage() {
           <Link
             href="/"
             target="_blank"
-            className={`hidden md:flex px-3 py-1.5 rounded-xl border text-xs font-bold items-center gap-1.5 transition-all ${
-              headerDark
-                ? "bg-white/15 hover:bg-white/25 border-white/20"
-                : "bg-slate-100 hover:bg-slate-200 border-slate-200"
-            }`}
-            style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }}
+            className="hidden md:flex px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-xs font-bold items-center gap-1.5 transition-all"
           >
-            <Globe className="w-4 h-4" />
+            <Globe className="w-4 h-4 text-indigo-600" />
             <span>Website</span>
           </Link>
 
@@ -3368,16 +3281,9 @@ export default function AdminDashboardPage() {
             onClick={() => handleSelectAdminTab("settings")}
             className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === "settings" || activeTab === "menu_manager" || activeTab === "front_effect"
-                ? "text-white shadow-sm"
-                : headerDark
-                ? "bg-white/15 hover:bg-white/25 border-white/20"
-                : "bg-slate-100 hover:bg-slate-200 border-slate-200"
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                : "bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-700"
             }`}
-            style={
-              activeTab === "settings" || activeTab === "menu_manager" || activeTab === "front_effect"
-                ? { backgroundColor: adminAccentColor || "#4f46e5", borderColor: adminAccentColor || "#4f46e5" }
-                : { color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }
-            }
           >
             <Settings className="w-4 h-4" />
             <span className="hidden sm:inline">Settings</span>
@@ -3387,15 +3293,10 @@ export default function AdminDashboardPage() {
           <div className="relative" ref={notifMenuRef}>
             <button
               onClick={() => setNotificationDropdownOpen(!notificationDropdownOpen)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition-all text-xs font-bold focus:outline-none ${
-                headerDark
-                  ? "bg-white/15 hover:bg-white/25 border-white/20"
-                  : "bg-slate-100 hover:bg-slate-200 border-slate-200"
-              }`}
-              style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 transition-all text-xs font-bold focus:outline-none"
               title="System Notifications"
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-4 h-4 text-slate-600" />
               <span className="font-mono text-xs bg-rose-600 text-white px-1.5 py-0.5 rounded-full leading-none">
                 ({unreadNotificationsCount})
               </span>
@@ -3475,42 +3376,28 @@ export default function AdminDashboardPage() {
           <div className="relative" ref={userMenuRef}>
             <button
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className={`flex items-center gap-2.5 sm:gap-3 px-2.5 py-1.5 rounded-xl border transition-all text-left group focus:outline-none ${
-                headerDark
-                  ? "bg-white/15 hover:bg-white/25 border-white/20"
-                  : "bg-slate-100 hover:bg-slate-200/80 border-slate-200"
-              }`}
+              className="flex items-center gap-2.5 sm:gap-3 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 transition-all text-left group focus:outline-none"
             >
               {/* User Logo / Avatar */}
-              <div
-                className="w-8 h-8 rounded-full text-white font-extrabold flex items-center justify-center text-xs shadow-sm shrink-0 group-hover:scale-105 transition-transform"
-                style={{ backgroundColor: adminAccentColor || "#4f46e5" }}
-              >
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-extrabold flex items-center justify-center text-xs shadow-xs shrink-0 group-hover:scale-105 transition-transform">
                 {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : "A"}
               </div>
 
               {/* User Name & Online Indicator */}
               <div className="text-left hidden sm:block">
-                <div
-                  className="text-xs font-bold flex items-center gap-1.5 leading-tight"
-                  style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a") }}
-                >
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5 leading-tight">
                   <span>{currentUser?.name || editAdminFirstName || "Admin"}</span>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 border border-white" title="Online"></span>
                 </div>
-                <div
-                  className={`text-[10px] font-mono capitalize leading-tight ${
-                    headerDark ? "text-slate-200" : "text-slate-500"
-                  }`}
-                >
+                <div className="text-[10px] text-slate-500 font-mono capitalize leading-tight">
                   {currentUser?.role || "Administrator"}
                 </div>
               </div>
 
               <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                  headerDark ? "text-slate-200" : "text-slate-500"
-                } ${userDropdownOpen ? "rotate-180" : ""}`}
+                className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+                  userDropdownOpen ? "rotate-180" : ""
+                }`}
               />
             </button>
 
@@ -3584,13 +3471,8 @@ export default function AdminDashboardPage() {
 
       {/* Main Layout: Left Sidebar + Content Area */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Sidebar (Desktop) - CONFIGURABLE SIDEBAR COLOR */}
-        <aside
-          className={`hidden lg:flex flex-col w-72 border-r shrink-0 select-none transition-colors duration-200 ${
-            sidebarDark ? "border-white/15" : "border-slate-200/90"
-          }`}
-          style={{ backgroundColor: adminSidebarColor || "#ffffff" }}
-        >
+        {/* Left Sidebar (Desktop) - STANDARD EXECUTIVE SAAS SIDEBAR */}
+        <aside className="hidden lg:flex flex-col w-72 bg-white border-r border-slate-200/80 shrink-0 select-none">
 
           {/* Labeled Accordion Navigation */}
           <nav className="flex-1 px-3 py-3 space-y-2 overflow-y-auto">
@@ -3603,13 +3485,9 @@ export default function AdminDashboardPage() {
                 <div
                   key={group.id}
                   className={`rounded-2xl border transition-all ${
-                    sidebarDark
-                      ? isGroupOpen || hasActiveChild
-                        ? "bg-white/15 border-white/25 shadow-xs"
-                        : "bg-white/5 border-white/10 hover:bg-white/10"
-                      : isGroupOpen || hasActiveChild
-                      ? "bg-indigo-50/60 border-indigo-200/90 shadow-xs"
-                      : "bg-slate-50/70 border-slate-200/70 hover:bg-slate-100/70"
+                    isGroupOpen || hasActiveChild
+                      ? "bg-indigo-50/70 border-indigo-200/80 shadow-2xs"
+                      : "bg-slate-50/80 border-slate-200/80 hover:bg-slate-100/70"
                   }`}
                 >
                   {/* Clickable Category Label */}
@@ -3625,42 +3503,30 @@ export default function AdminDashboardPage() {
                         }
                       }
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer"
-                    style={{
-                      color: sidebarDark
-                        ? adminSidebarTextColor || "#ffffff"
-                        : hasActiveChild
-                        ? adminAccentColor || "#4f46e5"
-                        : adminSidebarTextColor || "#1e293b",
-                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
+                      hasActiveChild ? "text-indigo-700" : "text-slate-800 hover:text-indigo-700"
+                    }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
                         className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
                           hasActiveChild
-                            ? "text-white"
-                            : sidebarDark
-                            ? "bg-white/15 text-white"
-                            : "bg-indigo-100/80 text-indigo-600"
+                            ? "bg-indigo-600 text-white"
+                            : "bg-indigo-50 text-indigo-600"
                         }`}
-                        style={hasActiveChild ? { backgroundColor: adminAccentColor || "#4f46e5" } : undefined}
                       >
                         <GroupIcon className="w-3.5 h-3.5" />
                       </div>
                       <span className="truncate">{group.label}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span
-                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
-                          sidebarDark ? "bg-white/15 text-white" : "bg-slate-200/70 text-slate-700"
-                        }`}
-                      >
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700">
                         {group.items.length}
                       </span>
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                          sidebarDark ? "text-white/70" : "text-slate-400"
-                        } ${isGroupOpen ? "rotate-180" : ""}`}
+                        className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                          isGroupOpen ? "rotate-180 text-indigo-600" : ""
+                        }`}
                       />
                     </div>
                   </button>
@@ -3676,29 +3542,17 @@ export default function AdminDashboardPage() {
                             key={item.id}
                             type="button"
                             onClick={() => handleSelectAdminTab(item.id)}
-                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs transition-all cursor-pointer ${
                               isActive
-                                ? "text-white font-bold shadow-sm"
-                                : sidebarDark
-                                ? "hover:bg-white/10"
-                                : "hover:bg-slate-200/60"
+                                ? "bg-indigo-600 text-white font-semibold shadow-xs"
+                                : "text-slate-600 hover:text-indigo-700 hover:bg-indigo-50/70 font-medium"
                             }`}
-                            style={
-                              isActive
-                                ? { backgroundColor: adminAccentColor || "#4f46e5", color: "#ffffff" }
-                                : { color: adminSidebarTextColor || (sidebarDark ? "#e2e8f0" : "#334155") }
-                            }
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <Icon
-                                className="w-3.5 h-3.5 shrink-0"
-                                style={{
-                                  color: isActive
-                                    ? "#ffffff"
-                                    : sidebarDark
-                                    ? adminSidebarTextColor || "#cbd5e1"
-                                    : adminAccentColor || "#4f46e5",
-                                }}
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  isActive ? "text-white" : "text-indigo-600"
+                                }`}
                               />
                               <span className="truncate">{item.label}</span>
                             </div>
@@ -3706,10 +3560,8 @@ export default function AdminDashboardPage() {
                               <span
                                 className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full shrink-0 ${
                                   isActive
-                                    ? "bg-white/25 text-white"
-                                    : sidebarDark
-                                    ? "bg-white/15 text-white"
-                                    : "bg-slate-200/80 text-slate-800"
+                                    ? "bg-white/20 text-white"
+                                    : "bg-slate-200/80 text-slate-700"
                                 }`}
                               >
                                 {item.badge}
@@ -7538,270 +7390,6 @@ export default function AdminDashboardPage() {
                   >
                     {savingCronSettings ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     <span>Save Timezone &amp; Cron Schedule</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* SECTION 2B: ADMIN THEME COLORS (HEADER, LEFT SIDEBAR, CENTER AREA) */}
-              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
-                <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                      <Palette className="w-5 h-5 text-indigo-600" />
-                      <span>Admin Theme Colors (Top Header, Left Sidebar &amp; Center Area)</span>
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Customize the Top Header, Left Sidebar, and Center Content Area background colors independently.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { name: "Executive White", h: "#ffffff", ht: "#0f172a", s: "#ffffff", st: "#1e293b", c: "#f8fafc", ct: "#0f172a", ac: "#4f46e5" },
-                      { name: "Cool Slate", h: "#f8fafc", ht: "#0f172a", s: "#f1f5f9", st: "#1e293b", c: "#ffffff", ct: "#0f172a", ac: "#2563eb" },
-                      { name: "Midnight Navy", h: "#0f172a", ht: "#ffffff", s: "#1e293b", st: "#f8fafc", c: "#f1f5f9", ct: "#0f172a", ac: "#3b82f6" },
-                      { name: "Soft Indigo", h: "#eef2ff", ht: "#1e1b4b", s: "#f5f3ff", st: "#312e81", c: "#fafafa", ct: "#0f172a", ac: "#6366f1" },
-                    ].map((preset) => (
-                      <button
-                        key={preset.name}
-                        type="button"
-                        onClick={() => {
-                          setAdminHeaderColor(preset.h);
-                          setAdminHeaderTextColor(preset.ht);
-                          setAdminSidebarColor(preset.s);
-                          setAdminSidebarTextColor(preset.st);
-                          setAdminCenterColor(preset.c);
-                          setAdminCenterTextColor(preset.ct);
-                          setAdminAccentColor(preset.ac);
-                        }}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-xs font-bold text-slate-800 transition-all"
-                      >
-                        {preset.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* Top Header Colors */}
-                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
-                    <div className="text-xs font-extrabold text-slate-900">Top Header</div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Background Color</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={adminHeaderColor}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setAdminHeaderColor(val);
-                            setAdminHeaderTextColor(isDarkHex(val) ? "#ffffff" : "#0f172a");
-                          }}
-                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={adminHeaderColor}
-                          onChange={(e) => setAdminHeaderColor(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Font Color</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={adminHeaderTextColor}
-                          onChange={(e) => setAdminHeaderTextColor(e.target.value)}
-                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={adminHeaderTextColor}
-                          onChange={(e) => setAdminHeaderTextColor(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Left Sidebar Colors */}
-                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
-                    <div className="text-xs font-extrabold text-slate-900">Left Sidebar</div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Background Color</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={adminSidebarColor}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setAdminSidebarColor(val);
-                            setAdminSidebarTextColor(isDarkHex(val) ? "#f8fafc" : "#1e293b");
-                          }}
-                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={adminSidebarColor}
-                          onChange={(e) => setAdminSidebarColor(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Font Color</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={adminSidebarTextColor}
-                          onChange={(e) => setAdminSidebarTextColor(e.target.value)}
-                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={adminSidebarTextColor}
-                          onChange={(e) => setAdminSidebarTextColor(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Center Content Area Colors */}
-                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
-                    <div className="text-xs font-extrabold text-slate-900">Center Content Area</div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Background Color</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={adminCenterColor}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setAdminCenterColor(val);
-                            setAdminCenterTextColor(isDarkHex(val) ? "#f8fafc" : "#0f172a");
-                          }}
-                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={adminCenterColor}
-                          onChange={(e) => setAdminCenterColor(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Font Color</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={adminCenterTextColor}
-                          onChange={(e) => setAdminCenterTextColor(e.target.value)}
-                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={adminCenterTextColor}
-                          onChange={(e) => setAdminCenterTextColor(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Active Accent Color */}
-                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
-                    <div className="text-xs font-extrabold text-slate-900">Active Menu &amp; Accent</div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Highlight Color</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={adminAccentColor}
-                          onChange={(e) => setAdminAccentColor(e.target.value)}
-                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
-                        />
-                        <input
-                          type="text"
-                          value={adminAccentColor}
-                          onChange={(e) => setAdminAccentColor(e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
-                        />
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-slate-500 leading-snug">
-                      Applies to active sidebar item, group icon, and active Settings pill.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAdminHeaderColor("#ffffff");
-                      setAdminHeaderTextColor("#0f172a");
-                      setAdminSidebarColor("#ffffff");
-                      setAdminSidebarTextColor("#1e293b");
-                      setAdminCenterColor("#f8fafc");
-                      setAdminCenterTextColor("#0f172a");
-                      setAdminAccentColor("#4f46e5");
-                    }}
-                    className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
-                  >
-                    Reset Default
-                  </button>
-                  <button
-                    type="button"
-                    disabled={savingLayoutColors}
-                    onClick={async () => {
-                      setSavingLayoutColors(true);
-                      try {
-                        try {
-                          localStorage.setItem("xws_admin_header_color", adminHeaderColor);
-                          localStorage.setItem("xws_admin_header_text_color", adminHeaderTextColor);
-                          localStorage.setItem("xws_admin_sidebar_color", adminSidebarColor);
-                          localStorage.setItem("xws_admin_sidebar_text_color", adminSidebarTextColor);
-                          localStorage.setItem("xws_admin_center_color", adminCenterColor);
-                          localStorage.setItem("xws_admin_center_text_color", adminCenterTextColor);
-                          localStorage.setItem("xws_admin_accent_color", adminAccentColor);
-                        } catch {}
-                        const res = await fetch("/api/admin/settings", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            action: "update_settings",
-                            settings: {
-                              admin_header_color: adminHeaderColor,
-                              admin_header_text_color: adminHeaderTextColor,
-                              admin_sidebar_color: adminSidebarColor,
-                              admin_sidebar_text_color: adminSidebarTextColor,
-                              admin_center_color: adminCenterColor,
-                              admin_center_text_color: adminCenterTextColor,
-                              admin_accent_color: adminAccentColor,
-                            },
-                            actorId: currentUser?.id,
-                            actorName: currentUser?.name || "Admin",
-                          }),
-                        });
-                        const data = await res.json();
-                        if (data.success) {
-                          notify("Admin layout colors saved!");
-                        } else {
-                          notify(data.error || "Failed to save layout colors");
-                        }
-                      } catch (err: any) {
-                        notify(err.message || "Error saving layout colors");
-                      } finally {
-                        setSavingLayoutColors(false);
-                      }
-                    }}
-                    className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
-                  >
-                    {savingLayoutColors ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                    <span>Save Layout Colors</span>
                   </button>
                 </div>
               </div>
