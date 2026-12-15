@@ -38,30 +38,28 @@ export async function register() {
   // Check every 60 seconds using configured system_timezone & custom cron times from system_settings
   setInterval(async () => {
     try {
-      const { queryDb } = await import("@/lib/db");
-      const rows: any[] = await queryDb(
-        `SELECT setting_key, setting_value FROM system_settings WHERE setting_key IN (
-          'system_timezone',
-          'cron_task_reminder_time', 'cron_task_reminder_enabled',
-          'cron_site_monitor_time', 'cron_site_monitor_enabled',
-          'cron_keyword_market_minute', 'cron_keyword_market_enabled',
-          'email_notifications_enabled', 'email_notify_reminder', 'email_notify_site_monitor', 'email_notify_seo_report'
-        )`
-      ).catch(() => []);
-
-      const cfg: Record<string, string> = {};
-      for (const r of rows) cfg[r.setting_key] = String(r.setting_value ?? "").trim();
+      const port = process.env.PORT || "3000";
+      let cfg: Record<string, string> = {};
+      try {
+        const settingsRes = await fetch(`http://127.0.0.1:${port}/api/admin/settings`, {
+          method: "GET",
+          cache: "no-store",
+        });
+        if (settingsRes.ok) {
+          const d = await settingsRes.json();
+          if (d?.settings) cfg = d.settings;
+        }
+      } catch {}
 
       const isOn = (key: string, def = true) => {
         if (cfg[key] === undefined || cfg[key] === "") return def;
-        const v = cfg[key].toLowerCase();
+        const v = String(cfg[key]).trim().toLowerCase();
         return v !== "false" && v !== "0" && v !== "off";
       };
 
       const tz = cfg.system_timezone || "Asia/Kolkata";
       const nowInfo = getTimeInZone(new Date(), tz);
       const hourKey = `${nowInfo.dateStr}-${nowInfo.hour}`;
-      const port = process.env.PORT || "3000";
 
       const masterEmailOn = isOn("email_notifications_enabled", true);
       const taskTime = cfg.cron_task_reminder_time || "09:00";
