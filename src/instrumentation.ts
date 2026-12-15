@@ -104,6 +104,12 @@ export async function register() {
           method: "POST",
         });
       }
+
+      // Occasions & Gujarati Calendar cron check (personal wishes at configured send_time + scheduled festival campaigns)
+      await fetch(`http://127.0.0.1:${port}/api/occasions/cron`, {
+        method: "GET",
+        cache: "no-store",
+      }).catch(() => {});
     } catch (err) {
       console.warn("[Scheduler] Tick error:", err);
     }

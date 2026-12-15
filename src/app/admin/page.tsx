@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import OccasionManagementHub from "@/components/admin/OccasionManagementHub";
 import {
   LayoutDashboard,
   Briefcase,
@@ -5431,7 +5432,9 @@ export default function AdminDashboardPage() {
           {/* ================= TAB 6: WISHES & CELEBRATIONS ================= */}
           {activeTab === "wishes" && (
             <div className="space-y-8">
-              <div className="p-6 rounded-3xl bg-gradient-to-r from-pink-950/40 via-purple-950/30 to-slate-900 border border-pink-900/50 shadow-xl">
+              <OccasionManagementHub currentUser={currentUser} notify={notify} />
+
+              <div className="p-6 rounded-3xl bg-white border border-slate-200 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <span className="text-xs font-mono uppercase tracking-wider text-pink-400 font-bold">
