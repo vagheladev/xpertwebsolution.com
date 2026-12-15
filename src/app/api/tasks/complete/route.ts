@@ -50,6 +50,11 @@ export async function POST(req: Request) {
     const buffer = Buffer.from(await file.arrayBuffer());
     await fs.writeFile(diskFilePath, buffer);
 
+    const dateOnly = completionDate.slice(0, 10);
+    const uploadDateTimeSql = completionDate.includes("T")
+      ? `${completionDate.replace("T", " ").slice(0, 16)}:00`
+      : `${dateOnly} ${new Date().toTimeString().slice(0, 8)}`;
+
     await executeDb(
       `UPDATE tasks
        SET status = 'completed',
@@ -59,7 +64,7 @@ export async function POST(req: Request) {
            completion_zip_path = ?,
            completion_zip_name = ?
        WHERE id = ?`,
-      [completionDate, completionDescription, publicPath, originalName, taskId]
+      [dateOnly, completionDescription, publicPath, originalName, taskId]
     );
 
     const taskRows: any[] = await queryDb(
@@ -72,6 +77,23 @@ export async function POST(req: Request) {
     );
 
     const task = taskRows[0];
+
+    await executeDb(
+      `INSERT INTO task_deliverables
+        (task_id, project_id, uploaded_by_user_id, uploaded_by_name, upload_datetime, description, zip_path, zip_name, file_size)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        taskId,
+        task?.project_id || null,
+        userId,
+        userName,
+        uploadDateTimeSql,
+        completionDescription,
+        publicPath,
+        originalName,
+        buffer.length,
+      ]
+    );
 
     await sendTaskNotificationEmail({
       action: "completed",
@@ -119,5 +141,71 @@ export async function POST(req: Request) {
       { success: false, message: "Failed to complete task: " + err.message },
       { status: 500 }
     );
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    await ensureTaskColumns();
+    const { searchParams } = new URL(req.url);
+    const deliverableId = Number(searchParams.get("deliverableId"));
+    const legacyTaskId = Number(searchParams.get("taskId"));
+
+    const removeDiskFile = async (publicUrlPath?: string | null) => {
+      if (!publicUrlPath || !publicUrlPath.startsWith("/uploads/tasks/")) return;
+      const fileName = path.basename(publicUrlPath);
+      const fullPath = path.join(process.cwd(), "public", "uploads", "tasks", fileName);
+      await fs.unlink(fullPath).catch(() => {});
+    };
+
+    if (deliverableId) {
+      const rows: any[] = await queryDb(`SELECT * FROM task_deliverables WHERE id = ? LIMIT 1`, [deliverableId]);
+      if (rows.length === 0) {
+        return NextResponse.json({ success: false, message: "Deliverable not found" }, { status: 404 });
+      }
+      const row = rows[0];
+      await removeDiskFile(row.zip_path);
+      await executeDb(`DELETE FROM task_deliverables WHERE id = ?`, [deliverableId]);
+
+      const remaining: any[] = await queryDb(
+        `SELECT * FROM task_deliverables WHERE task_id = ? ORDER BY upload_datetime DESC, id DESC LIMIT 1`,
+        [row.task_id]
+      );
+      if (remaining.length > 0) {
+        await executeDb(
+          `UPDATE tasks SET completion_zip_path = ?, completion_zip_name = ?, completion_notes = ? WHERE id = ?`,
+          [remaining[0].zip_path, remaining[0].zip_name, remaining[0].description || null, row.task_id]
+        );
+      } else {
+        await executeDb(
+          `UPDATE tasks SET completion_zip_path = NULL, completion_zip_name = NULL, completion_notes = NULL, completion_date = NULL, completed_at = NULL WHERE id = ?`,
+          [row.task_id]
+        );
+      }
+
+      await logAudit({
+        action: "DELETE_TASK_DELIVERABLE",
+        module: "tasks",
+        recordId: row.task_id,
+        details: `Permanently deleted ZIP deliverable #${deliverableId} (${row.zip_name}) from disk & database.`,
+      });
+      return NextResponse.json({ success: true, message: "Deliverable permanently deleted from disk & database." });
+    }
+
+    if (legacyTaskId) {
+      const tRows: any[] = await queryDb(`SELECT completion_zip_path, completion_zip_name FROM tasks WHERE id = ? LIMIT 1`, [legacyTaskId]);
+      if (tRows[0]?.completion_zip_path) {
+        await removeDiskFile(tRows[0].completion_zip_path);
+      }
+      await executeDb(
+        `UPDATE tasks SET completion_zip_path = NULL, completion_zip_name = NULL, completion_notes = NULL, completion_date = NULL, completed_at = NULL WHERE id = ?`,
+        [legacyTaskId]
+      );
+      return NextResponse.json({ success: true, message: "Task ZIP deliverable deleted from disk & database." });
+    }
+
+    return NextResponse.json({ success: false, message: "deliverableId or taskId required" }, { status: 400 });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, message: err.message }, { status: 500 });
   }
 }

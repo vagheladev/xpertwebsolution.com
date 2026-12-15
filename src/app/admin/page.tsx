@@ -5623,28 +5623,103 @@ export default function AdminDashboardPage() {
                                       Accept Task
                                     </button>
                                   )}
-                                  {!isDone && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setCompleteTaskModal(t);
-                                        setCompleteDate(new Date().toISOString().slice(0, 10));
-                                        setCompleteDesc("");
-                                        setCompleteZipFile(null);
-                                      }}
-                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-black text-[11px] font-bold"
-                                    >
-                                      Finish &amp; Upload ZIP
-                                    </button>
-                                  )}
-                                  {t.completion_zip_path && (
-                                    <a
-                                      href={t.completion_zip_path}
-                                      download={t.completion_zip_name || "deliverable.zip"}
-                                      className="inline-block px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[11px] font-bold"
-                                    >
-                                      Download ZIP
-                                    </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCompleteTaskModal(t);
+                                      const now = new Date();
+                                      const localIso = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+                                        .toISOString()
+                                        .slice(0, 16);
+                                      setCompleteDate(localIso);
+                                      setCompleteDesc("");
+                                      setCompleteZipFile(null);
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                                  >
+                                    {isDone ? "Upload Another ZIP" : "Finish & Upload ZIP"}
+                                  </button>
+                                  {Array.isArray(t.deliverables) && t.deliverables.length > 0 ? (
+                                    <div className="mt-2 space-y-1 text-left">
+                                      {t.deliverables.map((deliv: any) => (
+                                        <div
+                                          key={deliv.id}
+                                          className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px]"
+                                        >
+                                          <div className="min-w-0">
+                                            <a
+                                              href={deliv.zip_path}
+                                              download={deliv.zip_name || "deliverable.zip"}
+                                              className="font-bold text-indigo-700 hover:underline truncate block max-w-[160px]"
+                                              title={deliv.description || deliv.zip_name}
+                                            >
+                                              {deliv.zip_name}
+                                            </a>
+                                            <span className="text-[10px] font-mono text-slate-500">
+                                              {deliv.upload_datetime
+                                                ? new Date(deliv.upload_datetime).toLocaleString("en-IN", {
+                                                    day: "2-digit",
+                                                    month: "short",
+                                                    year: "numeric",
+                                                    hour: "2-digit",
+                                                    minute: "2-digit",
+                                                    hour12: true,
+                                                  })
+                                                : ""}
+                                            </span>
+                                          </div>
+                                          <button
+                                            type="button"
+                                            onClick={async () => {
+                                              if (!confirm(`Permanently delete ${deliv.zip_name} from disk & database?`)) return;
+                                              const r = await fetch(`/api/tasks/complete?deliverableId=${deliv.id}`, {
+                                                method: "DELETE",
+                                              });
+                                              const d = await r.json();
+                                              if (d.success) {
+                                                notify(d.message || "ZIP deleted.");
+                                                fetchData();
+                                              } else {
+                                                alert(d.message || "Delete failed");
+                                              }
+                                            }}
+                                            className="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold shrink-0"
+                                            title="Delete ZIP permanently"
+                                          >
+                                            Delete
+                                          </button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  ) : (
+                                    t.completion_zip_path && (
+                                      <div className="inline-flex items-center gap-1.5">
+                                        <a
+                                          href={t.completion_zip_path}
+                                          download={t.completion_zip_name || "deliverable.zip"}
+                                          className="inline-block px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-[11px] font-bold"
+                                        >
+                                          Download ZIP
+                                        </a>
+                                        <button
+                                          type="button"
+                                          onClick={async () => {
+                                            if (!confirm("Permanently delete this ZIP from disk & database?")) return;
+                                            const r = await fetch(`/api/tasks/complete?taskId=${t.id}`, {
+                                              method: "DELETE",
+                                            });
+                                            const d = await r.json();
+                                            if (d.success) {
+                                              notify(d.message || "ZIP deleted.");
+                                              fetchData();
+                                            }
+                                          }}
+                                          className="px-2 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold"
+                                        >
+                                          Delete ZIP
+                                        </button>
+                                      </div>
+                                    )
                                   )}
                                   {isFullAdmin && (
                                     <button
@@ -10138,14 +10213,14 @@ export default function AdminDashboardPage() {
             <form onSubmit={handleCompleteTaskWithZip} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-black mb-1">
-                  Date of Completion *
+                  Date &amp; Time of Upload / Completion *
                 </label>
                 <input
-                  type="date"
+                  type="datetime-local"
                   required
                   value={completeDate}
                   onChange={(e) => setCompleteDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-black font-mono"
                 />
               </div>
               <div>

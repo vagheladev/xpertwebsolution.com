@@ -99,13 +99,26 @@ export async function GET(req: Request) {
     if (module === 'tasks') {
       const { ensureTaskColumns } = await import('@/lib/tasks-db');
       await ensureTaskColumns();
-      const tasks = await queryDb(
+      const tasks: any[] = await queryDb(
         `SELECT t.*, p.title AS project_title
          FROM tasks t
          LEFT JOIN projects p ON t.project_id = p.id
          ORDER BY t.created_at DESC`
       );
-      return NextResponse.json({ success: true, tasks });
+      const delivs: any[] = await queryDb(
+        `SELECT * FROM task_deliverables ORDER BY upload_datetime DESC, id DESC`
+      ).catch(() => []);
+      const byTask = new Map<number, any[]>();
+      for (const d of delivs) {
+        const arr = byTask.get(d.task_id) || [];
+        arr.push(d);
+        byTask.set(d.task_id, arr);
+      }
+      const enriched = tasks.map((t) => ({
+        ...t,
+        deliverables: byTask.get(t.id) || [],
+      }));
+      return NextResponse.json({ success: true, tasks: enriched });
     }
 
     // 7. Daily Project Updates (Employee-wise)

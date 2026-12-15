@@ -29,6 +29,26 @@ export async function ensureTaskColumns() {
       // Non-fatal if column already exists or DB not ready yet
     }
   }
+
+  try {
+    await executeDb(`
+      CREATE TABLE IF NOT EXISTS task_deliverables (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        task_id INT NOT NULL,
+        project_id INT NULL,
+        uploaded_by_user_id INT NULL,
+        uploaded_by_name VARCHAR(150) NULL,
+        upload_datetime DATETIME NOT NULL,
+        description TEXT NULL,
+        zip_path VARCHAR(500) NOT NULL,
+        zip_name VARCHAR(255) NOT NULL,
+        file_size BIGINT DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_task_deliv_task (task_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  } catch (err) {}
+
   columnsEnsured = true;
 }
 
