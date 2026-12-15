@@ -1,6 +1,5 @@
 import mysql from "mysql2/promise";
-const archiver = require("archiver");
-import { PassThrough } from "stream";
+import zlib from "zlib";
 import { logAudit } from "@/lib/db";
 import { buildBrandedEmailTemplate, getSmtpConfig, sendMailWithFailover } from "@/lib/mailer";
 import { COMPANY_INFO } from "@/data/company";
@@ -37,20 +36,70 @@ function escapeSqlValue(val: any, isJsonCol = false): string {
   return `'${escaped}'`;
 }
 
-function createZipBuffer(entryName: string, content: Buffer): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const stream = new PassThrough();
-    const chunks: Buffer[] = [];
-    stream.on("data", (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-    stream.on("end", () => resolve(Buffer.concat(chunks)));
-    stream.on("error", reject);
+function crc32(buf: Buffer): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc ^= buf[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 
-    const archive = archiver("zip", { zlib: { level: 9 } });
-    archive.on("error", reject);
-    archive.pipe(stream);
-    archive.append(content, { name: entryName });
-    archive.finalize();
-  });
+function createZipBuffer(entryName: string, content: Buffer): Buffer {
+  const nameBuf = Buffer.from(entryName, "utf8");
+  const compressed = zlib.deflateRawSync(content, { level: 9 });
+  const crc = crc32(content);
+
+  // Local file header (30 bytes + filename)
+  const localHeader = Buffer.alloc(30 + nameBuf.length);
+  localHeader.writeUInt32LE(0x04034b50, 0); // signature
+  localHeader.writeUInt16LE(20, 4); // version needed
+  localHeader.writeUInt16LE(0x0800, 6); // UTF-8 flag
+  localHeader.writeUInt16LE(8, 8); // compression method: deflate
+  localHeader.writeUInt16LE(0, 10); // mod time
+  localHeader.writeUInt16LE(0x5421, 12); // mod date
+  localHeader.writeUInt32LE(crc, 14);
+  localHeader.writeUInt32LE(compressed.length, 18);
+  localHeader.writeUInt32LE(content.length, 22);
+  localHeader.writeUInt16LE(nameBuf.length, 26);
+  localHeader.writeUInt16LE(0, 28); // extra len
+  nameBuf.copy(localHeader, 30);
+
+  // Central directory header (46 bytes + filename)
+  const centralHeader = Buffer.alloc(46 + nameBuf.length);
+  centralHeader.writeUInt32LE(0x02014b50, 0); // signature
+  centralHeader.writeUInt16LE(20, 4); // version made by
+  centralHeader.writeUInt16LE(20, 6); // version needed
+  centralHeader.writeUInt16LE(0x0800, 8); // UTF-8 flag
+  centralHeader.writeUInt16LE(8, 10); // deflate
+  centralHeader.writeUInt16LE(0, 12);
+  centralHeader.writeUInt16LE(0x5421, 14);
+  centralHeader.writeUInt32LE(crc, 16);
+  centralHeader.writeUInt32LE(compressed.length, 20);
+  centralHeader.writeUInt32LE(content.length, 24);
+  centralHeader.writeUInt16LE(nameBuf.length, 28);
+  centralHeader.writeUInt16LE(0, 30);
+  centralHeader.writeUInt16LE(0, 32);
+  centralHeader.writeUInt16LE(0, 34);
+  centralHeader.writeUInt16LE(0, 36);
+  centralHeader.writeUInt32LE(0, 38);
+  centralHeader.writeUInt32LE(0, 42); // local header offset
+  nameBuf.copy(centralHeader, 46);
+
+  const centralOffset = localHeader.length + compressed.length;
+  const endRecord = Buffer.alloc(22);
+  endRecord.writeUInt32LE(0x06054b50, 0);
+  endRecord.writeUInt16LE(0, 4);
+  endRecord.writeUInt16LE(0, 6);
+  endRecord.writeUInt16LE(1, 8);
+  endRecord.writeUInt16LE(1, 10);
+  endRecord.writeUInt32LE(centralHeader.length, 12);
+  endRecord.writeUInt32LE(centralOffset, 16);
+  endRecord.writeUInt16LE(0, 20);
+
+  return Buffer.concat([localHeader, compressed, centralHeader, endRecord]);
 }
 
 export async function generateSqlDumpBuffer(): Promise<{
@@ -155,7 +204,7 @@ export async function generateSqlDumpBuffer(): Promise<{
 
     chunks.push(`SET FOREIGN_KEY_CHECKS = 1;\n`);
     const sqlText = chunks.join("\n");
-    const zipBuffer = await createZipBuffer(sqlFileName, Buffer.from(sqlText, "utf8"));
+    const zipBuffer = createZipBuffer(sqlFileName, Buffer.from(sqlText, "utf8"));
 
     return {
       sqlText,
