@@ -429,6 +429,8 @@ export default function AdminDashboardPage() {
   const [completeDesc, setCompleteDesc] = useState("");
   const [completeZipFile, setCompleteZipFile] = useState<File | null>(null);
   const [completingTask, setCompletingTask] = useState(false);
+  const [completeUploadProgress, setCompleteUploadProgress] = useState<number>(0);
+  const [completeWaitSeconds, setCompleteWaitSeconds] = useState<number>(0);
   const [sendingTaskReminder, setSendingTaskReminder] = useState(false);
 
   // YouTube Growth & Business Videos State
@@ -1873,6 +1875,12 @@ export default function AdminDashboardPage() {
       return;
     }
     setCompletingTask(true);
+    setCompleteUploadProgress(0);
+    setCompleteWaitSeconds(0);
+    const waitTimer = setInterval(() => {
+      setCompleteWaitSeconds((s) => s + 1);
+    }, 1000);
+
     try {
       const fd = new FormData();
       fd.append("taskId", String(completeTaskModal.id));
@@ -1882,11 +1890,26 @@ export default function AdminDashboardPage() {
       if (currentUser?.id) fd.append("userId", String(currentUser.id));
       fd.append("userName", currentUser?.name || "Team Member");
 
-      const res = await fetch("/api/tasks/complete", {
-        method: "POST",
-        body: fd,
+      const d: any = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/tasks/complete", true);
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) {
+            const pct = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
+            setCompleteUploadProgress(pct);
+          }
+        };
+        xhr.onload = () => {
+          try {
+            resolve(JSON.parse(xhr.responseText || "{}"));
+          } catch {
+            reject(new Error(`Server error (${xhr.status})`));
+          }
+        };
+        xhr.onerror = () => reject(new Error("Network error during upload"));
+        xhr.send(fd);
       });
-      const d = await res.json();
+
       if (d.success) {
         notify(d.message);
         setCompleteTaskModal(null);
@@ -1896,7 +1919,10 @@ export default function AdminDashboardPage() {
       } else {
         alert(d.message || "Failed to complete task");
       }
+    } catch (err: any) {
+      alert(err?.message || "Failed to complete task");
     } finally {
+      clearInterval(waitTimer);
       setCompletingTask(false);
     }
   };
@@ -10143,24 +10169,52 @@ export default function AdminDashboardPage() {
                   type="file"
                   accept=".zip,application/zip,application/x-zip-compressed"
                   required
+                  disabled={completingTask}
                   onChange={(e) => setCompleteZipFile(e.target.files?.[0] || null)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-black"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-black disabled:opacity-60"
                 />
               </div>
+
+              {completingTask && (
+                <div className="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-indigo-900">
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                      {completeUploadProgress < 100
+                        ? `Uploading ZIP Deliverable... ${completeUploadProgress}%`
+                        : "Saving & Sending Confirmation Email... Please wait"}
+                    </span>
+                    <span className="font-mono text-[11px] text-indigo-700">{completeWaitSeconds}s</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-indigo-200 overflow-hidden">
+                    <div
+                      className="h-full bg-indigo-600 transition-all duration-200"
+                      style={{ width: `${Math.max(8, completeUploadProgress)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
+                  disabled={completingTask}
                   onClick={() => setCompleteTaskModal(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700"
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={completingTask}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-black text-xs font-bold disabled:opacity-60"
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 disabled:opacity-60"
                 >
-                  {completingTask ? "Uploading & Emailing..." : "Complete Task & Send Email"}
+                  {completingTask && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>
+                    {completingTask
+                      ? `Uploading (${completeUploadProgress}%) • ${completeWaitSeconds}s...`
+                      : "Complete Task & Send Email"}
+                  </span>
                 </button>
               </div>
             </form>

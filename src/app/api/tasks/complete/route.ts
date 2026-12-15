@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
     await executeDb(
       `UPDATE tasks
-       SET status = 'done',
+       SET status = 'completed',
            completed_at = NOW(),
            completion_date = ?,
            completion_notes = ?,
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
       assignedName: task?.assigned_name || userName,
       assignedEmail: task?.user_email || undefined,
       priority: task?.priority || "medium",
-      status: "done",
+      status: "completed",
       dueDate: task?.due_date ? String(task.due_date).slice(0, 10) : undefined,
       acceptedCompletionDate: task?.accepted_completion_date
         ? String(task.accepted_completion_date).slice(0, 10)
