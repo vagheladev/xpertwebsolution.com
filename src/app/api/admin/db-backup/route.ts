@@ -6,13 +6,11 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     if (searchParams.get("download") === "1") {
       const dump = await generateSqlDumpBuffer();
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const fileName = `${dump.dbName}-backup-${dateStr}.sql.gz`;
-      return new NextResponse(new Uint8Array(dump.gzBuffer), {
+      return new NextResponse(new Uint8Array(dump.zipBuffer), {
         status: 200,
         headers: {
-          "Content-Type": "application/gzip",
-          "Content-Disposition": `attachment; filename="${fileName}"`,
+          "Content-Type": "application/zip",
+          "Content-Disposition": `attachment; filename="${dump.zipFileName}"`,
         },
       });
     }

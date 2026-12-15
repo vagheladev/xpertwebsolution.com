@@ -7870,7 +7870,7 @@ export default function AdminDashboardPage() {
                                 href="/api/admin/db-backup?download=1"
                                 className="inline-block px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] border border-emerald-200"
                               >
-                                Download .sql.gz
+                                Download .zip
                               </a>
                             )}
                             <button

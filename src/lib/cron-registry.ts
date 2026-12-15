@@ -27,7 +27,7 @@ export const CRON_REGISTRY: CronJobDefinition[] = [
   {
     key: "db_backup_daily",
     name: "Daily Database Backup & Email",
-    description: "Exports full MySQL SQL backup (.sql.gz) and emails it as an attachment",
+    description: "Exports full MySQL SQL backup (.zip) without deleting existing data and emails it",
     frequency: "daily",
     defaultEnabled: true,
     defaultTime: "02:00",
