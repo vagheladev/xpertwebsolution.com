@@ -195,6 +195,7 @@ export interface SmtpConfig {
   fromEmail: string;
   inquiryRecipientEmail: string;
   bccEmail?: string;
+  emailNotificationsEnabled: boolean;
   server: SmtpProviderDetails;
   gmail: SmtpProviderDetails;
 }
@@ -219,16 +220,25 @@ export async function getSmtpConfig(forcedProvider?: "server" | "gmail"): Promis
 
   try {
     const rows: any[] = await queryDb(
-      "SELECT setting_key, setting_value FROM system_settings WHERE setting_key LIKE '%smtp%' OR setting_key LIKE '%inquiry%' OR setting_key = 'admin_email' OR setting_key = 'bcc_email'"
+      "SELECT setting_key, setting_value FROM system_settings WHERE setting_key LIKE '%smtp%' OR setting_key LIKE '%inquiry%' OR setting_key = 'admin_email' OR setting_key = 'bcc_email' OR setting_key = 'email_notifications_enabled'"
     );
 
     const s: Record<string, string> = {};
     for (const r of rows) {
-      s[r.setting_key] = r.setting_value || "";
+      s[r.setting_key] = r.setting_value ?? "";
     }
 
-    const recipient = s.inquiry_recipient_email || process.env.ADMIN_EMAIL || "vagheladevr@gmail.com";
-    const bcc = (s.bcc_email || "").trim() || "xpertwebsolution@gmail.com";
+    const hasRecipientKey = Object.prototype.hasOwnProperty.call(s, "inquiry_recipient_email");
+    const recipient = hasRecipientKey
+      ? (s.inquiry_recipient_email || "").trim()
+      : process.env.ADMIN_EMAIL || "vagheladevr@gmail.com";
+
+    const hasBccKey = Object.prototype.hasOwnProperty.call(s, "bcc_email");
+    const bcc = hasBccKey ? (s.bcc_email || "").trim() : "xpertwebsolution@gmail.com";
+
+    const emailNotificationsEnabled =
+      s.email_notifications_enabled !== "false" && s.email_notifications_enabled !== "0";
+
     const provider: "server" | "gmail" = (s.smtp_provider === "gmail" ? "gmail" : "server");
 
     const serverDetails: SmtpProviderDetails = {
@@ -259,6 +269,7 @@ export async function getSmtpConfig(forcedProvider?: "server" | "gmail"): Promis
       fromEmail: activeDetails.fromEmail,
       inquiryRecipientEmail: recipient,
       bccEmail: bcc,
+      emailNotificationsEnabled,
       server: serverDetails,
       gmail: gmailDetails,
     };
@@ -274,6 +285,7 @@ export async function getSmtpConfig(forcedProvider?: "server" | "gmail"): Promis
       fromEmail: activeDetails.fromEmail,
       inquiryRecipientEmail: "vagheladevr@gmail.com",
       bccEmail: "xpertwebsolution@gmail.com",
+      emailNotificationsEnabled: true,
       server: defaults.server,
       gmail: defaults.gmail,
     };
@@ -341,7 +353,7 @@ function mergeBccRecipients(explicitBcc?: string | string[], globalBcc?: string)
     }
   };
   pushItems(explicitBcc);
-  pushItems(globalBcc || "xpertwebsolution@gmail.com");
+  pushItems(globalBcc);
   return list.length > 0 ? list.join(", ") : undefined;
 }
 

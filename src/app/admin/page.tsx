@@ -260,10 +260,46 @@ export default function AdminDashboardPage() {
   const userMenuRef = React.useRef<HTMLDivElement>(null);
   const notifMenuRef = React.useRef<HTMLDivElement>(null);
 
-  // Settings & Theme Color State
-  const [adminThemeColor, setAdminThemeColor] = useState("#2563eb");
+  // Settings State
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>({});
   const [savingSettings, setSavingSettings] = useState(false);
+  const [adminHeaderColor, setAdminHeaderColor] = useState("#ffffff");
+  const [adminHeaderTextColor, setAdminHeaderTextColor] = useState("#0f172a");
+  const [adminSidebarColor, setAdminSidebarColor] = useState("#ffffff");
+  const [adminSidebarTextColor, setAdminSidebarTextColor] = useState("#1e293b");
+  const [adminCenterColor, setAdminCenterColor] = useState("#f8fafc");
+  const [adminCenterTextColor, setAdminCenterTextColor] = useState("#0f172a");
+  const [adminAccentColor, setAdminAccentColor] = useState("#4f46e5");
+  const [savingLayoutColors, setSavingLayoutColors] = useState(false);
+  const [emailNotificationsEnabled, setEmailNotificationsEnabled] = useState(true);
+  const [emailNotifyModules, setEmailNotifyModules] = useState<Record<string, boolean>>({
+    inquiry: true,
+    job_application: true,
+    domain_quotation: true,
+    hosting_order: true,
+    invoice: true,
+    reminder: true,
+    system: true,
+    seo_report: true,
+    site_monitor: true,
+  });
+  const [systemTimezone, setSystemTimezone] = useState("Asia/Kolkata");
+  const [serverTimeInfo, setServerTimeInfo] = useState<{
+    epochMs: number;
+    serverTimezone: string;
+    fetchedAtMs: number;
+  } | null>(null);
+  const [liveClockTick, setLiveClockTick] = useState(() => Date.now());
+  const [cronTaskReminderEnabled, setCronTaskReminderEnabled] = useState(true);
+  const [cronTaskReminderTime, setCronTaskReminderTime] = useState("09:00");
+  const [cronSiteMonitorEnabled, setCronSiteMonitorEnabled] = useState(true);
+  const [cronSiteMonitorTime, setCronSiteMonitorTime] = useState("23:00");
+  const [cronKeywordMarketEnabled, setCronKeywordMarketEnabled] = useState(true);
+  const [cronKeywordMarketMinute, setCronKeywordMarketMinute] = useState("05");
+  const [cronMonthlyInvoiceEnabled, setCronMonthlyInvoiceEnabled] = useState(true);
+  const [cronMonthlyInvoiceTime, setCronMonthlyInvoiceTime] = useState("09:30");
+  const [savingCronSettings, setSavingCronSettings] = useState(false);
+  const [runningCronJobKey, setRunningCronJobKey] = useState<string | null>(null);
 
   // Profile Edit Form State
   const [editAdminEmail, setEditAdminEmail] = useState("admin@xpertwebsolution.com");
@@ -301,8 +337,8 @@ export default function AdminDashboardPage() {
   const [gmailSmtpPass, setGmailSmtpPass] = useState("XpertWebSolution1@");
   const [gmailSmtpFromEmail, setGmailSmtpFromEmail] = useState("supioffical1109@gmail.com");
 
-  const [bccEmail, setBccEmail] = useState("xpertwebsolution@gmail.com");
-  const [inquiryRecipientEmail, setInquiryRecipientEmail] = useState("vagheladevr@gmail.com");
+  const [bccEmail, setBccEmail] = useState("");
+  const [inquiryRecipientEmail, setInquiryRecipientEmail] = useState("");
   const [testingSmtpProvider, setTestingSmtpProvider] = useState<"server" | "gmail" | null>(null);
   const [testingNotification, setTestingNotification] = useState(false);
   const [smtpTestResult, setSmtpTestResult] = useState<any>(null);
@@ -738,9 +774,15 @@ export default function AdminDashboardPage() {
       const res = await fetch("/api/admin/settings");
       const d = await res.json();
       if (d.success) {
+        if (d.serverTime?.epochMs) {
+          setServerTimeInfo({
+            epochMs: d.serverTime.epochMs,
+            serverTimezone: d.serverTime.serverTimezone || "UTC",
+            fetchedAtMs: Date.now(),
+          });
+        }
         if (d.settings) {
           setSettingsMap(d.settings);
-          if (d.settings.admin_theme_color) setAdminThemeColor(d.settings.admin_theme_color);
           if (d.settings.admin_email) setEditAdminEmail(d.settings.admin_email);
           if (d.settings.admin_security_key) setEditSecurityKey(d.settings.admin_security_key);
           if (d.settings.admin_2fa_enabled !== undefined && d.settings.admin_2fa_enabled !== "") {
@@ -774,8 +816,86 @@ export default function AdminDashboardPage() {
           if (d.settings.gmail_smtp_pass) setGmailSmtpPass(d.settings.gmail_smtp_pass);
           if (d.settings.gmail_smtp_from_email) setGmailSmtpFromEmail(d.settings.gmail_smtp_from_email);
 
-          if (d.settings.bcc_email) setBccEmail(d.settings.bcc_email);
-          if (d.settings.inquiry_recipient_email) setInquiryRecipientEmail(d.settings.inquiry_recipient_email);
+          if (d.settings.bcc_email !== undefined) setBccEmail(d.settings.bcc_email);
+          else setBccEmail("xpertwebsolution@gmail.com");
+
+          if (d.settings.inquiry_recipient_email !== undefined) setInquiryRecipientEmail(d.settings.inquiry_recipient_email);
+          else setInquiryRecipientEmail("vagheladevr@gmail.com");
+
+          if (d.settings.email_notifications_enabled !== undefined && d.settings.email_notifications_enabled !== "") {
+            setEmailNotificationsEnabled(
+              d.settings.email_notifications_enabled !== "false" && d.settings.email_notifications_enabled !== "0"
+            );
+          }
+
+          const modKeys = [
+            "inquiry",
+            "job_application",
+            "domain_quotation",
+            "hosting_order",
+            "invoice",
+            "reminder",
+            "system",
+            "seo_report",
+            "site_monitor",
+          ];
+          setEmailNotifyModules((prev) => {
+            const next = { ...prev };
+            for (const mk of modKeys) {
+              const raw = d.settings[`email_notify_${mk}`];
+              if (raw !== undefined && raw !== "") {
+                next[mk] = raw !== "false" && raw !== "0" && raw !== "off";
+              }
+            }
+            return next;
+          });
+
+          if (d.settings.system_timezone) setSystemTimezone(d.settings.system_timezone);
+          if (d.settings.cron_task_reminder_enabled !== undefined && d.settings.cron_task_reminder_enabled !== "") {
+            setCronTaskReminderEnabled(d.settings.cron_task_reminder_enabled !== "false" && d.settings.cron_task_reminder_enabled !== "0");
+          }
+          if (d.settings.cron_task_reminder_time) setCronTaskReminderTime(d.settings.cron_task_reminder_time);
+          if (d.settings.cron_site_monitor_enabled !== undefined && d.settings.cron_site_monitor_enabled !== "") {
+            setCronSiteMonitorEnabled(d.settings.cron_site_monitor_enabled !== "false" && d.settings.cron_site_monitor_enabled !== "0");
+          }
+          if (d.settings.cron_site_monitor_time) setCronSiteMonitorTime(d.settings.cron_site_monitor_time);
+          if (d.settings.cron_keyword_market_enabled !== undefined && d.settings.cron_keyword_market_enabled !== "") {
+            setCronKeywordMarketEnabled(d.settings.cron_keyword_market_enabled !== "false" && d.settings.cron_keyword_market_enabled !== "0");
+          }
+          if (d.settings.cron_keyword_market_minute) setCronKeywordMarketMinute(d.settings.cron_keyword_market_minute);
+          if (d.settings.cron_monthly_invoice_enabled !== undefined && d.settings.cron_monthly_invoice_enabled !== "") {
+            setCronMonthlyInvoiceEnabled(d.settings.cron_monthly_invoice_enabled !== "false" && d.settings.cron_monthly_invoice_enabled !== "0");
+          }
+          if (d.settings.cron_monthly_invoice_time) setCronMonthlyInvoiceTime(d.settings.cron_monthly_invoice_time);
+
+          if (d.settings.admin_header_color) {
+            setAdminHeaderColor(d.settings.admin_header_color);
+            try { localStorage.setItem("xws_admin_header_color", d.settings.admin_header_color); } catch {}
+          }
+          if (d.settings.admin_header_text_color) {
+            setAdminHeaderTextColor(d.settings.admin_header_text_color);
+            try { localStorage.setItem("xws_admin_header_text_color", d.settings.admin_header_text_color); } catch {}
+          }
+          if (d.settings.admin_sidebar_color) {
+            setAdminSidebarColor(d.settings.admin_sidebar_color);
+            try { localStorage.setItem("xws_admin_sidebar_color", d.settings.admin_sidebar_color); } catch {}
+          }
+          if (d.settings.admin_sidebar_text_color) {
+            setAdminSidebarTextColor(d.settings.admin_sidebar_text_color);
+            try { localStorage.setItem("xws_admin_sidebar_text_color", d.settings.admin_sidebar_text_color); } catch {}
+          }
+          if (d.settings.admin_center_color) {
+            setAdminCenterColor(d.settings.admin_center_color);
+            try { localStorage.setItem("xws_admin_center_color", d.settings.admin_center_color); } catch {}
+          }
+          if (d.settings.admin_center_text_color) {
+            setAdminCenterTextColor(d.settings.admin_center_text_color);
+            try { localStorage.setItem("xws_admin_center_text_color", d.settings.admin_center_text_color); } catch {}
+          }
+          if (d.settings.admin_accent_color) {
+            setAdminAccentColor(d.settings.admin_accent_color);
+            try { localStorage.setItem("xws_admin_accent_color", d.settings.admin_accent_color); } catch {}
+          }
 
           // Company Contact, Email & Address
           if (d.settings.company_email) setCompanyEmail(d.settings.company_email);
@@ -821,8 +941,22 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     fetchData();
     fetchSettingsAndNotifs();
-    const savedTheme = localStorage.getItem("xws_admin_theme_color");
-    if (savedTheme) setAdminThemeColor(savedTheme);
+    try {
+      const h = localStorage.getItem("xws_admin_header_color");
+      const ht = localStorage.getItem("xws_admin_header_text_color");
+      const s = localStorage.getItem("xws_admin_sidebar_color");
+      const st = localStorage.getItem("xws_admin_sidebar_text_color");
+      const c = localStorage.getItem("xws_admin_center_color");
+      const ct = localStorage.getItem("xws_admin_center_text_color");
+      const ac = localStorage.getItem("xws_admin_accent_color");
+      if (h) setAdminHeaderColor(h);
+      if (ht) setAdminHeaderTextColor(ht);
+      if (s) setAdminSidebarColor(s);
+      if (st) setAdminSidebarTextColor(st);
+      if (c) setAdminCenterColor(c);
+      if (ct) setAdminCenterTextColor(ct);
+      if (ac) setAdminAccentColor(ac);
+    } catch {}
 
     function handleClickOutside(e: MouseEvent) {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
@@ -833,31 +967,12 @@ export default function AdminDashboardPage() {
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    const clockTimer = setInterval(() => setLiveClockTick(Date.now()), 1000);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      clearInterval(clockTimer);
+    };
   }, []);
-
-  // Theme Color Change Handler
-  const handleThemeColorChange = async (color: string) => {
-    setAdminThemeColor(color);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("xws_admin_theme_color", color);
-    }
-    notify(`Admin theme color changed to ${color}!`);
-    try {
-      await fetch("/api/admin/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "update_settings",
-          settings: { admin_theme_color: color },
-          actorId: currentUser?.id,
-          actorName: currentUser?.name || "Admin",
-        }),
-      });
-    } catch (err) {
-      console.warn("Could not save theme color:", err);
-    }
-  };
 
   // Save Email & Profile Handler
   const handleSaveEmailAndProfile = async (e: React.FormEvent) => {
@@ -1059,9 +1174,9 @@ export default function AdminDashboardPage() {
       const data = await res.json();
       setSmtpTestResult(data);
       if (data.success) {
-        notify(`âœ… ${provider.toUpperCase()} SMTP verification passed! Sent to ${inquiryRecipientEmail || "vagheladevr@gmail.com"}`);
+        notify(`${provider.toUpperCase()} SMTP verification passed! Sent to ${inquiryRecipientEmail || "vagheladevr@gmail.com"}`);
       } else {
-        notify(`âš ï¸ ${provider.toUpperCase()} test failed: ${data.message || data.error}`);
+        notify(`ï¸ ${provider.toUpperCase()} test failed: ${data.message || data.error}`);
       }
     } catch (err: any) {
       const errObj = { success: false, message: err.message };
@@ -1082,10 +1197,10 @@ export default function AdminDashboardPage() {
       });
       const data = await res.json();
       if (data.success) {
-        notify("âœ… Notification test dispatched to " + (data.recipient || "vagheladevr@gmail.com"));
+        notify("Notification test dispatched to " + (data.recipient || "vagheladevr@gmail.com"));
         fetchSettingsAndNotifs();
       } else {
-        notify("âš ï¸ Notification dispatch failed: " + (data.error || "Unknown"));
+        notify("ï¸ Notification dispatch failed: " + (data.error || "Unknown"));
       }
     } catch (err: any) {
       notify("Notification test error: " + err.message);
@@ -3123,7 +3238,7 @@ export default function AdminDashboardPage() {
               href="/"
               className="text-xs text-slate-500 hover:text-slate-300 transition-colors"
             >
-              â† Return to Public Website
+              &larr; Return to Public Website
             </Link>
           </div>
         </div>
@@ -3131,35 +3246,59 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const isDarkHex = (hex: string) => {
+    const clean = (hex || "").replace("#", "");
+    if (clean.length !== 6) return false;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum < 0.55;
+  };
+  const headerDark = isDarkHex(adminHeaderColor);
+  const sidebarDark = isDarkHex(adminSidebarColor);
+
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col">
+    <div
+      className="min-h-screen flex flex-col transition-colors duration-200"
+      style={{
+        backgroundColor: adminCenterColor || "#f8fafc",
+        color: adminCenterTextColor || "#0f172a",
+      }}
+    >
       {/* Toast Notification Banner */}
       {actionMessage && (
-        <div className="fixed top-20 right-4 z-50 p-4 rounded-2xl bg-emerald-950/90 border border-emerald-700 text-black shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+        <div className="fixed top-20 right-4 z-50 p-4 rounded-2xl bg-emerald-950/95 border border-emerald-700 text-white shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <span className="text-xs font-semibold">{actionMessage}</span>
         </div>
       )}
 
-      {/* TOP MENU BAR - ONLY BLUE WITH BRAND ON LEFT AND USER PROFILE + NOTIFICATIONS ON RIGHT */}
+      {/* TOP MENU BAR - CONFIGURABLE HEADER & FONT COLOR */}
       <header
-        className="w-full h-16 bg-[#0f172a] text-black flex items-center justify-between px-4 sm:px-6 shadow-lg z-40 border-b border-white/15 sticky top-0 shrink-0 backdrop-blur-xl"
+        className={`w-full h-16 flex items-center justify-between px-4 sm:px-6 shadow-[0_1px_4px_rgba(15,23,42,0.06)] z-40 border-b sticky top-0 shrink-0 backdrop-blur-xl transition-colors duration-200 ${
+          headerDark ? "border-white/15" : "border-slate-200/90"
+        }`}
         style={{
-          background: `linear-gradient(135deg, #0f172a 0%, ${adminThemeColor || "#2563eb"} 100%)`,
+          backgroundColor: adminHeaderColor || "#ffffff",
+          color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a"),
         }}
       >
-        {/* Top Menu Left Side: Mobile Menu Button & Company Branding Logo Only */}
+        {/* Top Menu Left Side: Mobile Menu Button & Company Branding Logo */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileSidebarOpen(true)}
-            className="lg:hidden p-2 rounded-xl bg-white/10 hover:bg-white/20 text-black transition-colors"
+            className={`lg:hidden p-2 rounded-xl transition-colors ${
+              headerDark ? "bg-white/15 hover:bg-white/25" : "bg-slate-100 hover:bg-slate-200"
+            }`}
+            style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a") }}
             title="Open Navigation Menu"
           >
             <Menu className="w-5 h-5" />
           </button>
 
           <Link href="/" className="flex items-center gap-2.5 group" title="Xpert Web Solution">
-            <div className="h-9 px-2.5 py-1 rounded-xl bg-white border border-white/30 shadow-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <div className="h-9 px-2.5 py-1 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <img
                 src="/logo-xpertwebsolution.png"
                 alt="Xpert Web Solution"
@@ -3167,24 +3306,40 @@ export default function AdminDashboardPage() {
               />
             </div>
             <div className="hidden sm:flex flex-col leading-none">
-              <span className="text-sm font-extrabold text-black tracking-tight">Xpert Web Solution</span>
-              <span className="text-[10px] font-medium text-cyan-200 mt-0.5">Smart Web &amp; AI Innovation</span>
+              <span
+                className="text-sm font-extrabold tracking-tight"
+                style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a") }}
+              >
+                Xpert Web Solution
+              </span>
+              <span
+                className={`text-[10px] font-semibold mt-0.5 ${headerDark ? "text-cyan-200" : "text-indigo-600"}`}
+              >
+                Smart Web &amp; AI Innovation
+              </span>
             </div>
           </Link>
         </div>
 
-        {/* Top Menu Right Side: flex items-center gap-3 sm:gap-4 */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        {/* Top Menu Right Side */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
           {/* Auto-Lock Idle Countdown & Manual Lock */}
           <button
             type="button"
             onClick={() => logout("screen_lock")}
-            title="Auto-locks after 2m inactivity or Win+L. Click to lock now."
+            title="Auto-locks after inactivity or Win+L. Click to lock now."
             className={`hidden sm:flex px-2.5 py-1.5 rounded-xl border text-[11px] font-mono font-bold items-center gap-1.5 transition-all ${
               sessionSecondsRemaining <= 20
-                ? "bg-amber-500/25 border-amber-300 text-amber-100 animate-pulse"
-                : "bg-white/10 hover:bg-white/20 border-white/20 text-black"
+                ? "bg-amber-50 border-amber-300 text-amber-800 animate-pulse"
+                : headerDark
+                ? "bg-white/15 hover:bg-white/25 border-white/20"
+                : "bg-slate-100 hover:bg-slate-200 border-slate-200"
             }`}
+            style={
+              sessionSecondsRemaining <= 20
+                ? undefined
+                : { color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }
+            }
           >
             <Lock className="w-3.5 h-3.5" />
             <span>
@@ -3197,7 +3352,12 @@ export default function AdminDashboardPage() {
           <Link
             href="/"
             target="_blank"
-            className="hidden md:flex px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-black text-xs font-bold items-center gap-1.5 transition-all shadow-sm"
+            className={`hidden md:flex px-3 py-1.5 rounded-xl border text-xs font-bold items-center gap-1.5 transition-all ${
+              headerDark
+                ? "bg-white/15 hover:bg-white/25 border-white/20"
+                : "bg-slate-100 hover:bg-slate-200 border-slate-200"
+            }`}
+            style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }}
           >
             <Globe className="w-4 h-4" />
             <span>Website</span>
@@ -3206,11 +3366,18 @@ export default function AdminDashboardPage() {
           {/* Quick Tab Button: Settings */}
           <button
             onClick={() => handleSelectAdminTab("settings")}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm ${
+            className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === "settings" || activeTab === "menu_manager" || activeTab === "front_effect"
-                ? "bg-white text-blue-700 border-white"
-                : "bg-white/15 hover:bg-white/25 border-white/20 text-black"
+                ? "text-white shadow-sm"
+                : headerDark
+                ? "bg-white/15 hover:bg-white/25 border-white/20"
+                : "bg-slate-100 hover:bg-slate-200 border-slate-200"
             }`}
+            style={
+              activeTab === "settings" || activeTab === "menu_manager" || activeTab === "front_effect"
+                ? { backgroundColor: adminAccentColor || "#4f46e5", borderColor: adminAccentColor || "#4f46e5" }
+                : { color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }
+            }
           >
             <Settings className="w-4 h-4" />
             <span className="hidden sm:inline">Settings</span>
@@ -3220,11 +3387,16 @@ export default function AdminDashboardPage() {
           <div className="relative" ref={notifMenuRef}>
             <button
               onClick={() => setNotificationDropdownOpen(!notificationDropdownOpen)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-black transition-all text-xs font-bold shadow-sm focus:outline-none"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition-all text-xs font-bold focus:outline-none ${
+                headerDark
+                  ? "bg-white/15 hover:bg-white/25 border-white/20"
+                  : "bg-slate-100 hover:bg-slate-200 border-slate-200"
+              }`}
+              style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#1e293b") }}
               title="System Notifications"
             >
-              <Bell className="w-4 h-4 text-black" />
-              <span className="font-mono text-xs bg-rose-500 text-black px-1.5 py-0.5 rounded-full leading-none">
+              <Bell className="w-4 h-4" />
+              <span className="font-mono text-xs bg-rose-600 text-white px-1.5 py-0.5 rounded-full leading-none">
                 ({unreadNotificationsCount})
               </span>
             </button>
@@ -3303,28 +3475,42 @@ export default function AdminDashboardPage() {
           <div className="relative" ref={userMenuRef}>
             <button
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className="flex items-center gap-2.5 sm:gap-3 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 transition-all text-left shadow-sm group focus:outline-none"
+              className={`flex items-center gap-2.5 sm:gap-3 px-2.5 py-1.5 rounded-xl border transition-all text-left group focus:outline-none ${
+                headerDark
+                  ? "bg-white/15 hover:bg-white/25 border-white/20"
+                  : "bg-slate-100 hover:bg-slate-200/80 border-slate-200"
+              }`}
             >
               {/* User Logo / Avatar */}
-              <div className="w-8 h-8 rounded-full bg-white text-blue-700 font-extrabold flex items-center justify-center text-xs shadow-inner shrink-0 group-hover:scale-105 transition-transform">
+              <div
+                className="w-8 h-8 rounded-full text-white font-extrabold flex items-center justify-center text-xs shadow-sm shrink-0 group-hover:scale-105 transition-transform"
+                style={{ backgroundColor: adminAccentColor || "#4f46e5" }}
+              >
                 {currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : "A"}
               </div>
 
               {/* User Name & Online Indicator */}
               <div className="text-left hidden sm:block">
-                <div className="text-xs font-bold text-black flex items-center gap-1.5 leading-tight">
+                <div
+                  className="text-xs font-bold flex items-center gap-1.5 leading-tight"
+                  style={{ color: adminHeaderTextColor || (headerDark ? "#ffffff" : "#0f172a") }}
+                >
                   <span>{currentUser?.name || editAdminFirstName || "Admin"}</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 border border-blue-800" title="Online"></span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 border border-white" title="Online"></span>
                 </div>
-                <div className="text-[10px] text-blue-100 font-mono capitalize leading-tight">
+                <div
+                  className={`text-[10px] font-mono capitalize leading-tight ${
+                    headerDark ? "text-slate-200" : "text-slate-500"
+                  }`}
+                >
                   {currentUser?.role || "Administrator"}
                 </div>
               </div>
 
               <ChevronDown
-                className={`w-3.5 h-3.5 text-blue-100 transition-transform duration-200 ${
-                  userDropdownOpen ? "rotate-180" : ""
-                }`}
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  headerDark ? "text-slate-200" : "text-slate-500"
+                } ${userDropdownOpen ? "rotate-180" : ""}`}
               />
             </button>
 
@@ -3374,7 +3560,7 @@ export default function AdminDashboardPage() {
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-xl transition-colors text-left"
                   >
                     <Settings className="w-4 h-4 text-indigo-600" />
-                    <span>All Settings & Theme</span>
+                    <span>System Settings &amp; Profile</span>
                   </button>
                 </div>
 
@@ -3398,10 +3584,15 @@ export default function AdminDashboardPage() {
 
       {/* Main Layout: Left Sidebar + Content Area */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Left Sidebar (Desktop) - ONLY LIGHT BLUE COLOR */}
-        <aside className="hidden lg:flex flex-col w-72 bg-[#f0f7ff] border-r border-blue-200/80 shrink-0 select-none">
+        {/* Left Sidebar (Desktop) - CONFIGURABLE SIDEBAR COLOR */}
+        <aside
+          className={`hidden lg:flex flex-col w-72 border-r shrink-0 select-none transition-colors duration-200 ${
+            sidebarDark ? "border-white/15" : "border-slate-200/90"
+          }`}
+          style={{ backgroundColor: adminSidebarColor || "#ffffff" }}
+        >
 
-          {/* Labeled Accordion Navigation in Light Blue Left Sidebar */}
+          {/* Labeled Accordion Navigation */}
           <nav className="flex-1 px-3 py-3 space-y-2 overflow-y-auto">
             {visibleSidebarGroups.map((group) => {
               const GroupIcon = group.icon;
@@ -3412,9 +3603,13 @@ export default function AdminDashboardPage() {
                 <div
                   key={group.id}
                   className={`rounded-2xl border transition-all ${
-                    isGroupOpen || hasActiveChild
-                      ? "bg-white/80 border-blue-200 shadow-sm"
-                      : "bg-blue-50/40 border-blue-100/80 hover:bg-white/60"
+                    sidebarDark
+                      ? isGroupOpen || hasActiveChild
+                        ? "bg-white/15 border-white/25 shadow-xs"
+                        : "bg-white/5 border-white/10 hover:bg-white/10"
+                      : isGroupOpen || hasActiveChild
+                      ? "bg-indigo-50/60 border-indigo-200/90 shadow-xs"
+                      : "bg-slate-50/70 border-slate-200/70 hover:bg-slate-100/70"
                   }`}
                 >
                   {/* Clickable Category Label */}
@@ -3430,32 +3625,42 @@ export default function AdminDashboardPage() {
                         }
                       }
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer ${
-                      hasActiveChild
-                        ? "text-blue-700"
-                        : "text-slate-700 hover:text-blue-700"
-                    }`}
+                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer"
+                    style={{
+                      color: sidebarDark
+                        ? adminSidebarTextColor || "#ffffff"
+                        : hasActiveChild
+                        ? adminAccentColor || "#4f46e5"
+                        : adminSidebarTextColor || "#1e293b",
+                    }}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
                         className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
                           hasActiveChild
-                            ? "bg-blue-600 text-black"
-                            : "bg-blue-100 text-blue-600"
+                            ? "text-white"
+                            : sidebarDark
+                            ? "bg-white/15 text-white"
+                            : "bg-indigo-100/80 text-indigo-600"
                         }`}
+                        style={hasActiveChild ? { backgroundColor: adminAccentColor || "#4f46e5" } : undefined}
                       >
                         <GroupIcon className="w-3.5 h-3.5" />
                       </div>
                       <span className="truncate">{group.label}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-blue-100/80 text-blue-700">
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${
+                          sidebarDark ? "bg-white/15 text-white" : "bg-slate-200/70 text-slate-700"
+                        }`}
+                      >
                         {group.items.length}
                       </span>
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                          isGroupOpen ? "rotate-180 text-blue-600" : ""
-                        }`}
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          sidebarDark ? "text-white/70" : "text-slate-400"
+                        } ${isGroupOpen ? "rotate-180" : ""}`}
                       />
                     </div>
                   </button>
@@ -3473,15 +3678,27 @@ export default function AdminDashboardPage() {
                             onClick={() => handleSelectAdminTab(item.id)}
                             className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                               isActive
-                                ? "bg-blue-600 text-black font-bold shadow-md shadow-blue-500/25"
-                                : "text-slate-700 hover:text-blue-700 hover:bg-blue-100/70"
+                                ? "text-white font-bold shadow-sm"
+                                : sidebarDark
+                                ? "hover:bg-white/10"
+                                : "hover:bg-slate-200/60"
                             }`}
+                            style={
+                              isActive
+                                ? { backgroundColor: adminAccentColor || "#4f46e5", color: "#ffffff" }
+                                : { color: adminSidebarTextColor || (sidebarDark ? "#e2e8f0" : "#334155") }
+                            }
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <Icon
-                                className={`w-3.5 h-3.5 shrink-0 ${
-                                  isActive ? "text-black" : "text-blue-600"
-                                }`}
+                                className="w-3.5 h-3.5 shrink-0"
+                                style={{
+                                  color: isActive
+                                    ? "#ffffff"
+                                    : sidebarDark
+                                    ? adminSidebarTextColor || "#cbd5e1"
+                                    : adminAccentColor || "#4f46e5",
+                                }}
                               />
                               <span className="truncate">{item.label}</span>
                             </div>
@@ -3489,8 +3706,10 @@ export default function AdminDashboardPage() {
                               <span
                                 className={`text-[9px] font-mono px-1.5 py-0.5 rounded-full shrink-0 ${
                                   isActive
-                                    ? "bg-white/25 text-black"
-                                    : "bg-blue-100 text-blue-800 border border-blue-200"
+                                    ? "bg-white/25 text-white"
+                                    : sidebarDark
+                                    ? "bg-white/15 text-white"
+                                    : "bg-slate-200/80 text-slate-800"
                                 }`}
                               >
                                 {item.badge}
@@ -4521,7 +4740,7 @@ export default function AdminDashboardPage() {
                     ) : (
                       <>
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>âš¡ Run Monthly Auto-Invoice Generator</span>
+                        <span>Run Monthly Auto-Invoice Generator</span>
                       </>
                     )}
                   </button>
@@ -5418,13 +5637,13 @@ export default function AdminDashboardPage() {
                               onClick={() => handleInstantWish(u, "birthday")}
                               className="px-2.5 py-1 rounded bg-pink-600/20 hover:bg-pink-600 text-pink-300 hover:text-black text-[11px] font-semibold"
                             >
-                              ðŸŽ‚ Birthday Wish
+                              Birthday Wish
                             </button>
                             <button
                               onClick={() => handleInstantWish(u, "anniversary")}
                               className="px-2.5 py-1 rounded bg-purple-600/20 hover:bg-purple-600 text-purple-300 hover:text-black text-[11px] font-semibold"
                             >
-                              ðŸŽ‰ Anniversary Wish
+                              Anniversary Wish
                             </button>
                           </td>
                         </tr>
@@ -6567,124 +6786,7 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* SECTION 1: TOP MENU COLOR CHANGE OPTION */}
-              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
-                  <div>
-                    <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-                      <Palette className="w-5 h-5 text-blue-600" />
-                      <span>Top Menu Color Theme Customizer</span>
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Customize the top navigation menu background color. Changes are saved directly to database and local preferences.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs font-mono text-slate-500">Active Color:</span>
-                    <span
-                      className="px-3 py-1 rounded-full text-xs font-mono font-bold text-black shadow-sm flex items-center gap-1.5"
-                      style={{ backgroundColor: adminThemeColor }}
-                    >
-                      <span className="w-2 h-2 rounded-full bg-white"></span>
-                      {adminThemeColor}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Live Preview Bar */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-2">Live Top Menu Preview</label>
-                  <div
-                    className="h-12 rounded-2xl flex items-center justify-between px-4 text-black shadow-md transition-all duration-300"
-                    style={{ backgroundColor: adminThemeColor }}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-6 h-6 rounded-full bg-white text-blue-600 flex items-center justify-center text-[10px] font-bold">
-                        A
-                      </div>
-                      <span className="text-xs font-bold">{currentUser?.name || editAdminFirstName || "Admin"}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="px-2 py-0.5 rounded-full bg-rose-500 text-[10px] font-bold font-mono">
-                        ({unreadNotificationsCount})
-                      </span>
-                      <span className="text-[11px] font-semibold bg-white/20 px-2 py-0.5 rounded-lg">Preview Mode</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Preset Swatches */}
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-3">Popular Theme Presets</label>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3">
-                    {[
-                      { name: "Royal Blue", hex: "#2563eb" },
-                      { name: "Deep Navy", hex: "#1d4ed8" },
-                      { name: "Cobalt", hex: "#1e40af" },
-                      { name: "Sky Teal", hex: "#0284c7" },
-                      { name: "Emerald", hex: "#059669" },
-                      { name: "Indigo", hex: "#4f46e5" },
-                      { name: "Violet", hex: "#7c3aed" },
-                      { name: "Slate", hex: "#1e293b" },
-                    ].map((preset) => (
-                      <button
-                        key={preset.hex}
-                        type="button"
-                        onClick={() => handleThemeColorChange(preset.hex)}
-                        className={`p-2.5 rounded-2xl border transition-all text-center flex flex-col items-center gap-2 group ${
-                          adminThemeColor.toLowerCase() === preset.hex.toLowerCase()
-                            ? "border-blue-600 bg-blue-50/50 shadow-md ring-2 ring-blue-500/20"
-                            : "border-slate-200 hover:border-slate-300 bg-white"
-                        }`}
-                      >
-                        <div
-                          className="w-8 h-8 rounded-full shadow-inner flex items-center justify-center transition-transform group-hover:scale-110"
-                          style={{ backgroundColor: preset.hex }}
-                        >
-                          {adminThemeColor.toLowerCase() === preset.hex.toLowerCase() && (
-                            <Check className="w-4 h-4 text-black" />
-                          )}
-                        </div>
-                        <span className="text-[11px] font-semibold text-slate-700 truncate w-full">
-                          {preset.name}
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">
-                          {preset.hex}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Custom Color Input */}
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4 pt-2">
-                  <div className="flex items-center gap-3">
-                    <label className="text-xs font-bold text-slate-700">Custom Hex Color:</label>
-                    <input
-                      type="color"
-                      value={adminThemeColor}
-                      onChange={(e) => handleThemeColorChange(e.target.value)}
-                      className="w-10 h-10 rounded-xl cursor-pointer border border-slate-300 p-0.5 bg-white"
-                    />
-                  </div>
-                  <input
-                    type="text"
-                    value={adminThemeColor}
-                    onChange={(e) => setAdminThemeColor(e.target.value)}
-                    placeholder="#2563eb"
-                    className="w-36 px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs text-slate-800 uppercase focus:outline-none focus:border-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleThemeColorChange(adminThemeColor)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-black text-xs font-bold shadow-sm transition-all"
-                  >
-                    Apply Color
-                  </button>
-                </div>
-              </div>
-
-              {/* SECTION 2: EMAIL CHANGE & ADMIN PROFILE */}
+              {/* SECTION 1: EMAIL CHANGE & ADMIN PROFILE */}
               <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
                 <div className="pb-4 border-b border-slate-100">
                   <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
@@ -6882,6 +6984,141 @@ export default function AdminDashboardPage() {
                       ))}
                     </div>
                   </div>
+
+                  {/* All Email Send Notifications ON/OFF */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-white flex items-center justify-between gap-4 md:col-span-2">
+                    <div>
+                      <div className="text-sm font-bold text-black">All Email Send Notifications (ON / OFF)</div>
+                      <div className="text-xs text-slate-600 mt-0.5">
+                        {emailNotificationsEnabled
+                          ? "ON — Automated system, inquiry, audit, and alert notification emails are dispatched."
+                          : "OFF — System notification emails are paused (in-app bell notifications still log in DB)."}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingSecurityControls}
+                      onClick={async () => {
+                        const nextVal = !emailNotificationsEnabled;
+                        setEmailNotificationsEnabled(nextVal);
+                        setSavingSecurityControls(true);
+                        try {
+                          const res = await fetch("/api/admin/settings", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              action: "update_settings",
+                              actorId: currentUser?.id,
+                              actorName: currentUser?.name || "Admin",
+                              settings: {
+                                email_notifications_enabled: nextVal ? "true" : "false",
+                              },
+                            }),
+                          });
+                          const data = await res.json();
+                          if (data.success) {
+                            notify(`All Email Send Notifications turned ${nextVal ? "ON" : "OFF"} and saved.`);
+                          } else {
+                            setEmailNotificationsEnabled(!nextVal);
+                            notify(data.error || "Failed to save email notification setting");
+                          }
+                        } catch (err: any) {
+                          setEmailNotificationsEnabled(!nextVal);
+                          notify(err.message || "Error saving email notification setting");
+                        } finally {
+                          setSavingSecurityControls(false);
+                        }
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs font-extrabold border transition-all shrink-0 disabled:opacity-50 ${
+                        emailNotificationsEnabled
+                          ? "bg-emerald-600 text-white border-emerald-700"
+                          : "bg-slate-200 text-black border-slate-300"
+                      }`}
+                    >
+                      {emailNotificationsEnabled ? "ON" : "OFF"}
+                    </button>
+                  </div>
+
+                  {/* Per-Module Email Send Notifications ON/OFF */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 md:col-span-2 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-bold text-black">Module-Wise Email Send Notifications (ON / OFF)</div>
+                        <div className="text-xs text-slate-600">
+                          Turn email notifications ON or OFF separately for each module. Changes save immediately.
+                        </div>
+                      </div>
+                      <span className="text-[11px] font-mono text-slate-500">
+                        {Object.values(emailNotifyModules).filter(Boolean).length} / 9 Enabled
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                      {[
+                        { key: "inquiry", label: "Contact Inquiries", desc: "Public contact & quote leads" },
+                        { key: "job_application", label: "HR & Job Applications", desc: "Career applications & hiring" },
+                        { key: "domain_quotation", label: "Domain Quotations", desc: "Domain & proforma requests" },
+                        { key: "hosting_order", label: "Hosting Orders", desc: "New server & hosting orders" },
+                        { key: "invoice", label: "Project Invoices", desc: "Invoice generation & alerts" },
+                        { key: "reminder", label: "Task & CRM Reminders", desc: "Daily 9 AM tasks & follow-ups" },
+                        { key: "system", label: "System & Audit Alerts", desc: "Login, OTP & audit log alerts" },
+                        { key: "seo_report", label: "SEO & Keyword Reports", desc: "Keyword market rank reports" },
+                        { key: "site_monitor", label: "Daily Site Monitor", desc: "Health, mobile & SEO PDFs" },
+                      ].map((mod) => {
+                        const enabled = emailNotifyModules[mod.key] !== false;
+                        return (
+                          <div
+                            key={mod.key}
+                            className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-900 truncate">{mod.label}</div>
+                              <div className="text-[10px] text-slate-500 truncate">{mod.desc}</div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={savingSecurityControls}
+                              onClick={async () => {
+                                const nextVal = !enabled;
+                                setEmailNotifyModules((prev) => ({ ...prev, [mod.key]: nextVal }));
+                                try {
+                                  const res = await fetch("/api/admin/settings", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                      action: "update_settings",
+                                      actorId: currentUser?.id,
+                                      actorName: currentUser?.name || "Admin",
+                                      settings: {
+                                        [`email_notify_${mod.key}`]: nextVal ? "true" : "false",
+                                      },
+                                    }),
+                                  });
+                                  const data = await res.json();
+                                  if (data.success) {
+                                    notify(`${mod.label} email notifications turned ${nextVal ? "ON" : "OFF"}.`);
+                                  } else {
+                                    setEmailNotifyModules((prev) => ({ ...prev, [mod.key]: !nextVal }));
+                                    notify(data.error || "Failed to update module notification");
+                                  }
+                                } catch (err: any) {
+                                  setEmailNotifyModules((prev) => ({ ...prev, [mod.key]: !nextVal }));
+                                  notify(err.message || "Error updating module notification");
+                                }
+                              }}
+                              className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border transition-all shrink-0 ${
+                                enabled
+                                  ? "bg-emerald-600 text-white border-emerald-700"
+                                  : "bg-slate-200 text-slate-800 border-slate-300"
+                              }`}
+                            >
+                              {enabled ? "ON" : "OFF"}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
 
                 <div className="flex justify-end">
@@ -6893,6 +7130,10 @@ export default function AdminDashboardPage() {
                       try {
                         const mins = Math.max(1, Math.min(1440, Number(sessionTimeoutMinutes) || 10));
                         setSessionTimeoutMinutes(String(mins));
+                        const moduleSettingsPayload: Record<string, string> = {};
+                        Object.entries(emailNotifyModules).forEach(([k, v]) => {
+                          moduleSettingsPayload[`email_notify_${k}`] = v ? "true" : "false";
+                        });
                         const res = await fetch("/api/admin/settings", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
@@ -6901,6 +7142,8 @@ export default function AdminDashboardPage() {
                             settings: {
                               admin_2fa_enabled: admin2faEnabled ? "true" : "false",
                               session_timeout_minutes: String(mins),
+                              email_notifications_enabled: emailNotificationsEnabled ? "true" : "false",
+                              ...moduleSettingsPayload,
                             },
                             actorId: currentUser?.id,
                             actorName: currentUser?.name || "Admin",
@@ -6912,7 +7155,7 @@ export default function AdminDashboardPage() {
                             localStorage.setItem("xws_session_timeout_ms", String(mins * 60 * 1000));
                             window.dispatchEvent(new Event("xws-settings-updated"));
                           } catch {}
-                          notify(`Security settings saved! 2-Step Verification: ${admin2faEnabled ? "ON" : "OFF"}, Session Time: ${mins} min.`);
+                          notify(`Security & Notification settings saved! 2-Step: ${admin2faEnabled ? "ON" : "OFF"}, Session: ${mins} min.`);
                         } else {
                           notify(data.error || "Failed to save security settings");
                         }
@@ -6926,6 +7169,639 @@ export default function AdminDashboardPage() {
                   >
                     {savingSecurityControls ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     <span>Save 2-Step &amp; Session Settings</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* SECTION 2C: SERVER TIME VS CURRENT TIME & ALL CRON JOBS SCHEDULER */}
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                      <Clock className="w-5 h-5 text-blue-600" />
+                      <span>Server Time vs Current Time &amp; Cron Jobs Scheduler</span>
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Compare Server OS Time with your Current Time, set the System Timezone, and manage every automated cron job schedule.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={fetchSettingsAndNotifs}
+                    className="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 flex items-center gap-1.5 shrink-0"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Sync Server Clock</span>
+                  </button>
+                </div>
+
+                {/* Live Clock Comparison */}
+                {(() => {
+                  const estimatedServerNow = serverTimeInfo
+                    ? new Date(serverTimeInfo.epochMs + (liveClockTick - serverTimeInfo.fetchedAtMs))
+                    : new Date(liveClockTick);
+                  const browserNow = new Date(liveClockTick);
+                  const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local";
+                  const fmtOpts = (tz: string) => {
+                    try {
+                      return estimatedServerNow.toLocaleString("en-IN", {
+                        timeZone: tz,
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: true,
+                      });
+                    } catch {
+                      return estimatedServerNow.toLocaleString();
+                    }
+                  };
+                  const serverTz = serverTimeInfo?.serverTimezone || "UTC";
+                  const diffSeconds = serverTimeInfo
+                    ? Math.round((serverTimeInfo.epochMs - serverTimeInfo.fetchedAtMs) / 1000)
+                    : 0;
+
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Server OS Time</div>
+                        <div className="text-sm font-extrabold font-mono text-slate-900">{fmtOpts(serverTz)}</div>
+                        <div className="text-[11px] text-slate-600 font-mono">Timezone: {serverTz}</div>
+                      </div>
+                      <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 space-y-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-indigo-700">Configured System &amp; Cron Time</div>
+                        <div className="text-sm font-extrabold font-mono text-indigo-950">{fmtOpts(systemTimezone)}</div>
+                        <div className="text-[11px] text-indigo-700 font-mono">Active Zone: {systemTimezone}</div>
+                      </div>
+                      <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">Your Current Local Time</div>
+                        <div className="text-sm font-extrabold font-mono text-emerald-950">
+                          {browserNow.toLocaleString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                            hour12: true,
+                          })}
+                        </div>
+                        <div className="text-[11px] text-emerald-700 font-mono">
+                          Browser: {browserTz} &bull; Clock Drift: {diffSeconds}s
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Timezone Selector */}
+                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-extrabold text-slate-900">System &amp; Notification Timezone</div>
+                    <div className="text-[11px] text-slate-600">
+                      All scheduled cron jobs, notifications, and email timestamps follow this timezone.
+                    </div>
+                  </div>
+                  <select
+                    value={systemTimezone}
+                    onChange={(e) => setSystemTimezone(e.target.value)}
+                    className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="Asia/Kolkata">Asia/Kolkata (IST +05:30)</option>
+                    <option value="UTC">UTC (+00:00)</option>
+                    <option value="Asia/Dubai">Asia/Dubai (GST +04:00)</option>
+                    <option value="Asia/Singapore">Asia/Singapore (SGT +08:00)</option>
+                    <option value="Europe/London">Europe/London (GMT/BST)</option>
+                    <option value="America/New_York">America/New_York (EST/EDT)</option>
+                    <option value="America/Los_Angeles">America/Los_Angeles (PST/PDT)</option>
+                    <option value="Australia/Sydney">Australia/Sydney (AEST)</option>
+                  </select>
+                </div>
+
+                {/* All Cron Jobs Table */}
+                <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
+                        <th className="py-3 px-4 font-extrabold">Cron Job</th>
+                        <th className="py-3 px-4 font-extrabold">Schedule / Frequency</th>
+                        <th className="py-3 px-4 font-extrabold">Run Time ({systemTimezone})</th>
+                        <th className="py-3 px-4 font-extrabold">Status</th>
+                        <th className="py-3 px-4 font-extrabold text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 bg-white">
+                      {/* 1. Daily Pending Task Reminder */}
+                      <tr>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900">Daily Pending Task Reminder</div>
+                          <div className="text-[11px] text-slate-500">Emails pending tasks &amp; deadlines to assigned users</div>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-700">Daily</td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="time"
+                            value={cronTaskReminderTime}
+                            onChange={(e) => setCronTaskReminderTime(e.target.value)}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => setCronTaskReminderEnabled((v) => !v)}
+                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
+                              cronTaskReminderEnabled
+                                ? "bg-emerald-600 text-white border-emerald-700"
+                                : "bg-slate-200 text-slate-800 border-slate-300"
+                            }`}
+                          >
+                            {cronTaskReminderEnabled ? "ON" : "OFF"}
+                          </button>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            disabled={runningCronJobKey === "task_reminder"}
+                            onClick={async () => {
+                              setRunningCronJobKey("task_reminder");
+                              try {
+                                const r = await fetch("/api/tasks/daily-reminder");
+                                const d = await r.json();
+                                notify(d.success ? `Task reminder ran (${d.usersNotified || 0} users notified)` : d.error || "Failed");
+                              } catch (e: any) {
+                                notify(e.message);
+                              } finally {
+                                setRunningCronJobKey(null);
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
+                          >
+                            {runningCronJobKey === "task_reminder" ? "Running..." : "Run Now"}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {/* 2. Daily Site Monitor */}
+                      <tr>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900">Daily Website, SEO &amp; Performance Monitor</div>
+                          <div className="text-[11px] text-slate-500">Audits mobile responsiveness, SEO keywords &amp; sends PDF reports</div>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-700">Daily</td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="time"
+                            value={cronSiteMonitorTime}
+                            onChange={(e) => setCronSiteMonitorTime(e.target.value)}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => setCronSiteMonitorEnabled((v) => !v)}
+                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
+                              cronSiteMonitorEnabled
+                                ? "bg-emerald-600 text-white border-emerald-700"
+                                : "bg-slate-200 text-slate-800 border-slate-300"
+                            }`}
+                          >
+                            {cronSiteMonitorEnabled ? "ON" : "OFF"}
+                          </button>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            disabled={runningCronJobKey === "site_monitor"}
+                            onClick={async () => {
+                              setRunningCronJobKey("site_monitor");
+                              try {
+                                const r = await fetch("/api/site-monitor/daily");
+                                const d = await r.json();
+                                notify(d.success ? `Site monitor ran (${d.reports?.length || 0} site(s))` : d.error || "Failed");
+                              } catch (e: any) {
+                                notify(e.message);
+                              } finally {
+                                setRunningCronJobKey(null);
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
+                          >
+                            {runningCronJobKey === "site_monitor" ? "Running..." : "Run Now"}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {/* 3. Keyword Market Rank Scheduler */}
+                      <tr>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900">Keyword Market Rank Scheduler</div>
+                          <div className="text-[11px] text-slate-500">Checks daily/weekly/15-day/monthly client keyword reports</div>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-700">Hourly</td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] text-slate-500 font-mono">Minute :</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={59}
+                              value={cronKeywordMarketMinute}
+                              onChange={(e) => setCronKeywordMarketMinute(e.target.value)}
+                              className="w-16 px-2 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
+                            />
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => setCronKeywordMarketEnabled((v) => !v)}
+                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
+                              cronKeywordMarketEnabled
+                                ? "bg-emerald-600 text-white border-emerald-700"
+                                : "bg-slate-200 text-slate-800 border-slate-300"
+                            }`}
+                          >
+                            {cronKeywordMarketEnabled ? "ON" : "OFF"}
+                          </button>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            disabled={runningCronJobKey === "keyword_market"}
+                            onClick={async () => {
+                              setRunningCronJobKey("keyword_market");
+                              try {
+                                const r = await fetch("/api/keyword-market/scheduler", { method: "POST" });
+                                const d = await r.json();
+                                notify(d.success ? "Keyword Market Scheduler executed!" : d.error || "Failed");
+                              } catch (e: any) {
+                                notify(e.message);
+                              } finally {
+                                setRunningCronJobKey(null);
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
+                          >
+                            {runningCronJobKey === "keyword_market" ? "Running..." : "Run Now"}
+                          </button>
+                        </td>
+                      </tr>
+
+                      {/* 4. Monthly Retainer Auto-Invoice Cron */}
+                      <tr>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-slate-900">Monthly Retainer Auto-Invoice Generator</div>
+                          <div className="text-[11px] text-slate-500">Generates previous-month support invoices for monthly projects</div>
+                        </td>
+                        <td className="py-3 px-4 font-mono text-slate-700">Monthly</td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="time"
+                            value={cronMonthlyInvoiceTime}
+                            onChange={(e) => setCronMonthlyInvoiceTime(e.target.value)}
+                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 bg-white"
+                          />
+                        </td>
+                        <td className="py-3 px-4">
+                          <button
+                            type="button"
+                            onClick={() => setCronMonthlyInvoiceEnabled((v) => !v)}
+                            className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border ${
+                              cronMonthlyInvoiceEnabled
+                                ? "bg-emerald-600 text-white border-emerald-700"
+                                : "bg-slate-200 text-slate-800 border-slate-300"
+                            }`}
+                          >
+                            {cronMonthlyInvoiceEnabled ? "ON" : "OFF"}
+                          </button>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            disabled={runningCron}
+                            onClick={handleRunMonthlyCron}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 disabled:opacity-50"
+                          >
+                            {runningCron ? "Running..." : "Run Now"}
+                          </button>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={savingCronSettings}
+                    onClick={async () => {
+                      setSavingCronSettings(true);
+                      try {
+                        const res = await fetch("/api/admin/settings", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "update_settings",
+                            settings: {
+                              system_timezone: systemTimezone,
+                              cron_task_reminder_enabled: cronTaskReminderEnabled ? "true" : "false",
+                              cron_task_reminder_time: cronTaskReminderTime,
+                              cron_site_monitor_enabled: cronSiteMonitorEnabled ? "true" : "false",
+                              cron_site_monitor_time: cronSiteMonitorTime,
+                              cron_keyword_market_enabled: cronKeywordMarketEnabled ? "true" : "false",
+                              cron_keyword_market_minute: String(Math.max(0, Math.min(59, Number(cronKeywordMarketMinute) || 5))).padStart(2, "0"),
+                              cron_monthly_invoice_enabled: cronMonthlyInvoiceEnabled ? "true" : "false",
+                              cron_monthly_invoice_time: cronMonthlyInvoiceTime,
+                            },
+                            actorId: currentUser?.id,
+                            actorName: currentUser?.name || "Admin",
+                          }),
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                          notify(`Timezone (${systemTimezone}) & Cron Job schedules saved!`);
+                          fetchSettingsAndNotifs();
+                        } else {
+                          notify(data.error || "Failed to save cron settings");
+                        }
+                      } catch (err: any) {
+                        notify(err.message || "Error saving cron settings");
+                      } finally {
+                        setSavingCronSettings(false);
+                      }
+                    }}
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
+                  >
+                    {savingCronSettings ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    <span>Save Timezone &amp; Cron Schedule</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* SECTION 2B: ADMIN THEME COLORS (HEADER, LEFT SIDEBAR, CENTER AREA) */}
+              <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                      <Palette className="w-5 h-5 text-indigo-600" />
+                      <span>Admin Theme Colors (Top Header, Left Sidebar &amp; Center Area)</span>
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Customize the Top Header, Left Sidebar, and Center Content Area background colors independently.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { name: "Executive White", h: "#ffffff", ht: "#0f172a", s: "#ffffff", st: "#1e293b", c: "#f8fafc", ct: "#0f172a", ac: "#4f46e5" },
+                      { name: "Cool Slate", h: "#f8fafc", ht: "#0f172a", s: "#f1f5f9", st: "#1e293b", c: "#ffffff", ct: "#0f172a", ac: "#2563eb" },
+                      { name: "Midnight Navy", h: "#0f172a", ht: "#ffffff", s: "#1e293b", st: "#f8fafc", c: "#f1f5f9", ct: "#0f172a", ac: "#3b82f6" },
+                      { name: "Soft Indigo", h: "#eef2ff", ht: "#1e1b4b", s: "#f5f3ff", st: "#312e81", c: "#fafafa", ct: "#0f172a", ac: "#6366f1" },
+                    ].map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() => {
+                          setAdminHeaderColor(preset.h);
+                          setAdminHeaderTextColor(preset.ht);
+                          setAdminSidebarColor(preset.s);
+                          setAdminSidebarTextColor(preset.st);
+                          setAdminCenterColor(preset.c);
+                          setAdminCenterTextColor(preset.ct);
+                          setAdminAccentColor(preset.ac);
+                        }}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 text-xs font-bold text-slate-800 transition-all"
+                      >
+                        {preset.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {/* Top Header Colors */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                    <div className="text-xs font-extrabold text-slate-900">Top Header</div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Background Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={adminHeaderColor}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setAdminHeaderColor(val);
+                            setAdminHeaderTextColor(isDarkHex(val) ? "#ffffff" : "#0f172a");
+                          }}
+                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={adminHeaderColor}
+                          onChange={(e) => setAdminHeaderColor(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Font Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={adminHeaderTextColor}
+                          onChange={(e) => setAdminHeaderTextColor(e.target.value)}
+                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={adminHeaderTextColor}
+                          onChange={(e) => setAdminHeaderTextColor(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Left Sidebar Colors */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                    <div className="text-xs font-extrabold text-slate-900">Left Sidebar</div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Background Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={adminSidebarColor}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setAdminSidebarColor(val);
+                            setAdminSidebarTextColor(isDarkHex(val) ? "#f8fafc" : "#1e293b");
+                          }}
+                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={adminSidebarColor}
+                          onChange={(e) => setAdminSidebarColor(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Font Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={adminSidebarTextColor}
+                          onChange={(e) => setAdminSidebarTextColor(e.target.value)}
+                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={adminSidebarTextColor}
+                          onChange={(e) => setAdminSidebarTextColor(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Center Content Area Colors */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                    <div className="text-xs font-extrabold text-slate-900">Center Content Area</div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Background Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={adminCenterColor}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setAdminCenterColor(val);
+                            setAdminCenterTextColor(isDarkHex(val) ? "#f8fafc" : "#0f172a");
+                          }}
+                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={adminCenterColor}
+                          onChange={(e) => setAdminCenterColor(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Font Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={adminCenterTextColor}
+                          onChange={(e) => setAdminCenterTextColor(e.target.value)}
+                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={adminCenterTextColor}
+                          onChange={(e) => setAdminCenterTextColor(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Active Accent Color */}
+                  <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-3">
+                    <div className="text-xs font-extrabold text-slate-900">Active Menu &amp; Accent</div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">Highlight Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={adminAccentColor}
+                          onChange={(e) => setAdminAccentColor(e.target.value)}
+                          className="w-9 h-9 rounded-lg cursor-pointer border border-slate-300 p-0.5 bg-white shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={adminAccentColor}
+                          onChange={(e) => setAdminAccentColor(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono text-xs text-slate-900 uppercase bg-white"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      Applies to active sidebar item, group icon, and active Settings pill.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminHeaderColor("#ffffff");
+                      setAdminHeaderTextColor("#0f172a");
+                      setAdminSidebarColor("#ffffff");
+                      setAdminSidebarTextColor("#1e293b");
+                      setAdminCenterColor("#f8fafc");
+                      setAdminCenterTextColor("#0f172a");
+                      setAdminAccentColor("#4f46e5");
+                    }}
+                    className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700"
+                  >
+                    Reset Default
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingLayoutColors}
+                    onClick={async () => {
+                      setSavingLayoutColors(true);
+                      try {
+                        try {
+                          localStorage.setItem("xws_admin_header_color", adminHeaderColor);
+                          localStorage.setItem("xws_admin_header_text_color", adminHeaderTextColor);
+                          localStorage.setItem("xws_admin_sidebar_color", adminSidebarColor);
+                          localStorage.setItem("xws_admin_sidebar_text_color", adminSidebarTextColor);
+                          localStorage.setItem("xws_admin_center_color", adminCenterColor);
+                          localStorage.setItem("xws_admin_center_text_color", adminCenterTextColor);
+                          localStorage.setItem("xws_admin_accent_color", adminAccentColor);
+                        } catch {}
+                        const res = await fetch("/api/admin/settings", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            action: "update_settings",
+                            settings: {
+                              admin_header_color: adminHeaderColor,
+                              admin_header_text_color: adminHeaderTextColor,
+                              admin_sidebar_color: adminSidebarColor,
+                              admin_sidebar_text_color: adminSidebarTextColor,
+                              admin_center_color: adminCenterColor,
+                              admin_center_text_color: adminCenterTextColor,
+                              admin_accent_color: adminAccentColor,
+                            },
+                            actorId: currentUser?.id,
+                            actorName: currentUser?.name || "Admin",
+                          }),
+                        });
+                        const data = await res.json();
+                        if (data.success) {
+                          notify("Admin layout colors saved!");
+                        } else {
+                          notify(data.error || "Failed to save layout colors");
+                        }
+                      } catch (err: any) {
+                        notify(err.message || "Error saving layout colors");
+                      } finally {
+                        setSavingLayoutColors(false);
+                      }
+                    }}
+                    className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md flex items-center gap-2 transition-all disabled:opacity-50"
+                  >
+                    {savingLayoutColors ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                    <span>Save Layout Colors</span>
                   </button>
                 </div>
               </div>
@@ -7118,7 +7994,7 @@ export default function AdminDashboardPage() {
                       </div>
                       <div>
                         <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span>ðŸ¢ Server SMTP Relay</span>
+                          <span>Server SMTP Relay</span>
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-100 text-sky-800 font-semibold">Recommended</span>
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono mt-0.5">mail.xpertwebsolution.com:465 (SSL)</div>
@@ -7142,7 +8018,7 @@ export default function AdminDashboardPage() {
                       </div>
                       <div>
                         <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span>ðŸ”´ Gmail SMTP Relay</span>
+                          <span>Gmail SMTP Relay</span>
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-red-100 text-red-800 font-semibold">Google Auth</span>
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono mt-0.5">smtp.gmail.com:465 (SSL)</div>
@@ -7386,10 +8262,10 @@ export default function AdminDashboardPage() {
                           value={inquiryRecipientEmail}
                           onChange={(e) => setInquiryRecipientEmail(e.target.value)}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-emerald-500 bg-white"
-                          placeholder="vagheladevr@gmail.com"
+                          placeholder="Leave blank to disable notification emails"
                         />
                         <p className="text-[11px] text-slate-500 mt-1">
-                          All contact forms, applications, orders, and system alerts are sent here.
+                          All contact forms, applications, orders, and system alerts are sent here. Leave empty and save to disable.
                         </p>
                       </div>
 
@@ -7402,10 +8278,10 @@ export default function AdminDashboardPage() {
                           value={bccEmail}
                           onChange={(e) => setBccEmail(e.target.value)}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-emerald-500 bg-white"
-                          placeholder="vagheladevr@gmail.com"
+                          placeholder="Leave blank to disable global BCC"
                         />
                         <p className="text-[11px] text-slate-500 mt-1">
-                          Invoices, welcome emails, domain quotations, and task notifications are BCCed to this address.
+                          Invoices, welcome emails, domain quotations, and task notifications are BCCed here. Leave empty and save to disable BCC.
                         </p>
                       </div>
                     </div>
@@ -7438,13 +8314,13 @@ export default function AdminDashboardPage() {
                           onClick={() => setSmtpTestResult(null)}
                           className="text-xs opacity-60 hover:opacity-100"
                         >
-                          âœ• Close
+                          Close
                         </button>
                       </div>
                       <p className="mt-2 text-xs font-medium">{smtpTestResult.message}</p>
                       {smtpTestResult.hint && (
                         <div className="mt-2 p-2.5 rounded-lg bg-amber-100/70 border border-amber-300 text-amber-900 text-[11px] font-semibold">
-                          ðŸ’¡ Diagnostic Tip: {smtpTestResult.hint}
+                          Diagnostic Tip: {smtpTestResult.hint}
                         </div>
                       )}
                       {smtpTestResult.details && (

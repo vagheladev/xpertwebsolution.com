@@ -26,7 +26,7 @@ export async function createSystemNotification(payload: SystemNotificationPayloa
 }> {
   try {
     const config = await getSmtpConfig();
-    const recipient = config.inquiryRecipientEmail || "vagheladevr@gmail.com";
+    const recipient = (config.inquiryRecipientEmail || "").trim();
     const link = payload.link || "/admin";
 
     // 1. Insert into MySQL notifications table
@@ -40,6 +40,28 @@ export async function createSystemNotification(payload: SystemNotificationPayloa
       notificationId = res?.insertId;
     } catch (dbErr: any) {
       console.warn("Could not insert notification into database:", dbErr.message);
+    }
+
+    // Respect master Email Notifications ON/OFF setting, per-module ON/OFF setting & blank recipient
+    let moduleEnabled = true;
+    try {
+      const modRows: any[] = await queryDb(
+        `SELECT setting_value FROM system_settings WHERE setting_key = ? LIMIT 1`,
+        [`email_notify_${payload.type}`]
+      );
+      if (modRows.length > 0) {
+        const v = String(modRows[0].setting_value ?? "").trim().toLowerCase();
+        if (v === "false" || v === "0" || v === "off") moduleEnabled = false;
+      }
+    } catch {}
+
+    if (!config.emailNotificationsEnabled || !moduleEnabled || !recipient) {
+      return {
+        success: true,
+        notificationId,
+        emailSent: false,
+        recipient,
+      };
     }
 
     // 2. Format and Dispatch Email Notification (with Vice-Versa failover between Server and Gmail)

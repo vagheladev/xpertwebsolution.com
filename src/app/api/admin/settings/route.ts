@@ -20,11 +20,21 @@ export async function GET(request: NextRequest) {
 
     const unreadCount = notifications.filter((n) => !n.is_read).length;
 
+    const now = new Date();
+    const configuredTimezone = settings.system_timezone || "Asia/Kolkata";
+    const serverTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
     return NextResponse.json({
       success: true,
       settings,
       notifications,
       unreadCount,
+      serverTime: {
+        iso: now.toISOString(),
+        epochMs: now.getTime(),
+        serverTimezone,
+        configuredTimezone,
+      },
     });
   } catch (error: any) {
     console.error("GET /api/admin/settings error:", error.message);
