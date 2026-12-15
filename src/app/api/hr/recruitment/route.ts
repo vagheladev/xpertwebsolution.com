@@ -87,6 +87,57 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    if (action === "user_insights") {
+      try {
+        await queryDb(`SELECT is_active FROM job_applications LIMIT 1`);
+      } catch {
+        await executeDb(`ALTER TABLE job_applications ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1`).catch(() => {});
+      }
+
+      const [usersRows, tasksRows, eventsRows] = await Promise.all([
+        queryDb(
+          `SELECT id, first_name, last_name, email, mobile, role, status, birthdate, anniversary_date, created_at
+           FROM users WHERE email IS NOT NULL AND email != ''`
+        ).catch(() => []),
+        queryDb(
+          `SELECT t.id, t.title, t.priority, t.status, t.due_date, t.assigned_to, p.title AS project_title, u.email AS user_email
+           FROM tasks t
+           LEFT JOIN projects p ON t.project_id = p.id
+           LEFT JOIN users u ON t.assigned_to = u.id
+           ORDER BY t.created_at DESC`
+        ).catch(() => []),
+        queryDb(
+          `SELECT e.id, e.event_type, e.event_name, e.event_date, e.recurrence_type, e.email_enabled, e.status, c.email AS contact_email
+           FROM occasion_contact_events e
+           INNER JOIN occasion_contacts c ON c.id = e.contact_id
+           ORDER BY e.event_date ASC`
+        ).catch(() => []),
+      ]);
+
+      const byEmail: Record<string, { user: any; tasks: any[]; events: any[] }> = {};
+      const ensure = (email: string) => {
+        const k = String(email || "").trim().toLowerCase();
+        if (!k) return null;
+        if (!byEmail[k]) byEmail[k] = { user: null, tasks: [], events: [] };
+        return byEmail[k];
+      };
+
+      for (const u of usersRows as any[]) {
+        const entry = ensure(u.email);
+        if (entry) entry.user = u;
+      }
+      for (const t of tasksRows as any[]) {
+        const entry = ensure(t.user_email);
+        if (entry) entry.tasks.push(t);
+      }
+      for (const ev of eventsRows as any[]) {
+        const entry = ensure(ev.contact_email);
+        if (entry) entry.events.push(ev);
+      }
+
+      return NextResponse.json({ success: true, byEmail });
+    }
+
     return NextResponse.json({ success: false, error: "Unknown GET action" }, { status: 400 });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
@@ -600,6 +651,119 @@ export async function POST(request: NextRequest) {
         success: true,
         message: `Application for ${app.full_name} marked as Rejected.`,
       });
+    }
+
+    // 7. TOGGLE APPLICANT ACTIVE / INACTIVE
+    if (action === "toggle_applicant_active") {
+      try {
+        await queryDb(`SELECT is_active FROM job_applications LIMIT 1`);
+      } catch {
+        await executeDb(`ALTER TABLE job_applications ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1`).catch(() => {});
+      }
+      const { applicantId, isActive } = body;
+      const nextVal = isActive ? 1 : 0;
+      const rows: any[] = await queryDb(`SELECT * FROM job_applications WHERE id = ? LIMIT 1`, [applicantId]);
+      if (rows.length === 0) return NextResponse.json({ success: false, error: "Applicant not found" }, { status: 404 });
+      await executeDb(`UPDATE job_applications SET is_active = ? WHERE id = ?`, [nextVal, applicantId]);
+      if (rows[0].email) {
+        await executeDb(`UPDATE users SET status = ? WHERE LOWER(email) = LOWER(?)`, [
+          nextVal ? "active" : "inactive",
+          rows[0].email,
+        ]).catch(() => {});
+      }
+      await logAudit({
+        userId: actorId,
+        userName: actorName || "Admin",
+        action: "HR_TOGGLE_APPLICANT_STATUS",
+        module: "recruitment",
+        recordId: applicantId,
+        details: `Set ${rows[0].full_name} to ${nextVal ? "active" : "inactive"}`,
+      });
+      return NextResponse.json({ success: true, is_active: nextVal });
+    }
+
+    // 8. EDIT APPLICANT
+    if (action === "edit_applicant") {
+      try {
+        await queryDb(`SELECT is_active FROM job_applications LIMIT 1`);
+      } catch {
+        await executeDb(`ALTER TABLE job_applications ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1`).catch(() => {});
+      }
+      const {
+        applicantId,
+        full_name,
+        email,
+        phone,
+        vacancy_title,
+        experience_years,
+        offered_designation,
+        offered_salary_monthly,
+        joining_date,
+        status,
+        is_active,
+      } = body;
+      if (!applicantId || !full_name || !email) {
+        return NextResponse.json({ success: false, error: "applicantId, full_name and email are required." }, { status: 400 });
+      }
+      await executeDb(
+        `UPDATE job_applications
+         SET full_name=?, email=?, phone=?, vacancy_title=?, experience_years=?, offered_designation=?, offered_salary_monthly=?, joining_date=?, status=?, is_active=?
+         WHERE id=?`,
+        [
+          full_name.trim(),
+          email.trim().toLowerCase(),
+          phone || "",
+          vacancy_title || "",
+          experience_years || "",
+          offered_designation || null,
+          offered_salary_monthly ? Number(offered_salary_monthly) : null,
+          joining_date || null,
+          status || "applied",
+          is_active === false || is_active === 0 ? 0 : 1,
+          applicantId,
+        ]
+      );
+      await logAudit({
+        userId: actorId,
+        userName: actorName || "Admin",
+        action: "HR_EDIT_APPLICANT",
+        module: "recruitment",
+        recordId: applicantId,
+        details: `Updated applicant #${applicantId} (${full_name})`,
+      });
+      return NextResponse.json({ success: true });
+    }
+
+    // 9. DELETE APPLICANT
+    if (action === "delete_applicant") {
+      const { applicantId } = body;
+      const rows: any[] = await queryDb(`SELECT full_name FROM job_applications WHERE id = ? LIMIT 1`, [applicantId]);
+      await executeDb(`DELETE FROM job_applications WHERE id = ?`, [applicantId]);
+      await logAudit({
+        userId: actorId,
+        userName: actorName || "Admin",
+        action: "HR_DELETE_APPLICANT",
+        module: "recruitment",
+        recordId: applicantId,
+        details: `Deleted applicant #${applicantId} (${rows[0]?.full_name || ""})`,
+      });
+      return NextResponse.json({ success: true });
+    }
+
+    // 10. TOGGLE VACANCY ACTIVE / INACTIVE
+    if (action === "toggle_vacancy_active") {
+      const { vacancyId, status } = body;
+      const nextStatus = status === "inactive" ? "inactive" : "active";
+      await executeDb(`UPDATE vacancies SET status = ? WHERE id = ?`, [nextStatus, vacancyId]);
+      await logAudit({
+        userId: actorId,
+        userName: actorName || "Admin",
+        action: "HR_TOGGLE_VACANCY_STATUS",
+        module: "vacancies",
+        recordId: vacancyId,
+        details: `Set vacancy #${vacancyId} to ${nextStatus}`,
+      });
+      return NextResponse.json({ success: true, status: nextStatus });
     }
 
     return NextResponse.json(

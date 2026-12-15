@@ -210,6 +210,9 @@ export default function AdminDashboardPage() {
   const [confirmJoiningDate, setConfirmJoiningDate] = useState(new Date().toISOString().slice(0, 10));
   const [confirmWorkMode, setConfirmWorkMode] = useState("Remote / Vadodara HQ Hybrid");
   const [confirmNotes, setConfirmNotes] = useState("");
+  const [hrUserInsights, setHrUserInsights] = useState<Record<string, { user: any; tasks: any[]; events: any[] }>>({});
+  const [selectedHrUserModal, setSelectedHrUserModal] = useState<{ app: any; insight: any } | null>(null);
+  const [editApplicantModal, setEditApplicantModal] = useState<any | null>(null);
 
   // Select Candidate Modal
   const [selectCandidateModal, setSelectCandidateModal] = useState<any | null>(null);
@@ -684,6 +687,12 @@ export default function AdminDashboardPage() {
       if (updateData.updates) setDailyUpdates(updateData.updates);
 
       // 4. Wishes, Users & Promotions
+      try {
+        const hrInsRes = await fetch("/api/hr/recruitment?action=user_insights");
+        const hrInsData = await hrInsRes.json();
+        if (hrInsData.success && hrInsData.byEmail) setHrUserInsights(hrInsData.byEmail);
+      } catch {}
+
       const wishRes = await fetch("/api/admin?module=wishes");
       const wishData = await wishRes.json();
       if (wishData.users) setWishesList(wishData.users);
@@ -4290,10 +4299,10 @@ export default function AdminDashboardPage() {
                       <tr className="border-b border-slate-800 text-slate-400 font-mono">
                         <th className="pb-3">Candidate & Parsed Profile</th>
                         <th className="pb-3">Vacancy & Exp</th>
-                        <th className="pb-3">Contact</th>
+                        <th className="pb-3">Events & Tasks</th>
                         <th className="pb-3">Resume / CV</th>
-                        <th className="pb-3">Stage</th>
-                        <th className="pb-3 text-right">Stage Actions & Emails</th>
+                        <th className="pb-3">Stage & Active</th>
+                        <th className="pb-3 text-right">Actions & Emails</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/60">
@@ -4317,10 +4326,24 @@ export default function AdminDashboardPage() {
                             }
                           }
                           const isBusy = hrBusyId === app.id;
+                          const emailKey = String(app.email || "").trim().toLowerCase();
+                          const insight = hrUserInsights[emailKey] || { user: null, tasks: [], events: [] };
+                          const isRowActive = app.is_active !== 0 && app.is_active !== false;
+
                           return (
                             <tr key={app.id} className="hover:bg-slate-800/30 transition-colors align-top">
                               <td className="py-3.5 pr-3">
-                                <div className="font-bold text-black">{app.full_name}</div>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedHrUserModal({ app, insight })}
+                                  className="font-bold text-black hover:text-blue-600 underline decoration-dotted text-left"
+                                  title="Click to view full user, events & task details"
+                                >
+                                  {app.full_name}
+                                </button>
+                                <div className="text-[11px] text-slate-500 font-mono mt-0.5">
+                                  {app.email} {app.phone ? `• ${app.phone}` : ""}
+                                </div>
                                 {app.parsed_summary && (
                                   <div className="text-[11px] text-slate-400 mt-0.5 max-w-[230px] line-clamp-2">
                                     {app.parsed_summary}
@@ -4348,9 +4371,31 @@ export default function AdminDashboardPage() {
                                   </div>
                                 )}
                               </td>
-                              <td className="py-3.5 pr-3 text-slate-400 font-mono text-[11px]">
-                                <div>{app.email}</div>
-                                <div>{app.phone}</div>
+                              <td className="py-3.5 pr-3 space-y-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedHrUserModal({ app, insight })}
+                                  className="block text-left space-y-1 hover:opacity-80"
+                                >
+                                  <span className="inline-block px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold border border-orange-200">
+                                    {insight.events.length} Event{insight.events.length === 1 ? "" : "s"} Added
+                                  </span>
+                                  <div>
+                                    <span className="inline-block px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold border border-indigo-200">
+                                      {insight.tasks.length} Task{insight.tasks.length === 1 ? "" : "s"} Assigned
+                                    </span>
+                                  </div>
+                                  {insight.tasks.length > 0 && (
+                                    <div className="text-[10px] text-slate-600 max-w-[180px] truncate">
+                                      Types:{" "}
+                                      {Array.from(
+                                        new Set(
+                                          insight.tasks.map((t: any) => `${t.priority || "medium"} (${t.status || "todo"})`)
+                                        )
+                                      ).join(", ")}
+                                    </div>
+                                  )}
+                                </button>
                               </td>
                               <td className="py-3.5 pr-3">
                                 {app.resume_path ? (
@@ -4400,17 +4445,114 @@ export default function AdminDashboardPage() {
                                   <span className="text-slate-600 text-[11px] italic">No resume file</span>
                                 )}
                               </td>
-                              <td className="py-3.5 pr-3">
+                              <td className="py-3.5 pr-3 space-y-1.5">
                                 <span
-                                  className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase ${stagePillStyle(
+                                  className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase ${stagePillStyle(
                                     app.status || "applied"
                                   )}`}
                                 >
                                   {(app.status || "applied").replace(/_/g, " ")}
                                 </span>
+                                <div>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={async () => {
+                                      setHrBusyId(app.id);
+                                      try {
+                                        const r = await fetch("/api/hr/recruitment", {
+                                          method: "POST",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({
+                                            action: "toggle_applicant_active",
+                                            applicantId: app.id,
+                                            isActive: !isRowActive,
+                                            actorId: currentUser?.id,
+                                            actorName: currentUser?.name,
+                                          }),
+                                        });
+                                        const d = await r.json();
+                                        if (d.success) {
+                                          notify(`${app.full_name} set to ${!isRowActive ? "Active" : "Inactive"}.`);
+                                          fetchData();
+                                        }
+                                      } finally {
+                                        setHrBusyId(null);
+                                      }
+                                    }}
+                                    className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${
+                                      isRowActive
+                                        ? "bg-emerald-600 text-white border-emerald-700"
+                                        : "bg-slate-200 text-slate-800 border-slate-300"
+                                    }`}
+                                  >
+                                    {isRowActive ? "Active" : "Inactive"}
+                                  </button>
+                                </div>
                               </td>
                               <td className="py-3.5 text-right">
                                 <div className="flex flex-wrap items-center justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedHrUserModal({ app, insight })}
+                                    className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold"
+                                    title="View All User Details, Events & Tasks"
+                                  >
+                                    Details
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEditApplicantModal({
+                                        applicantId: app.id,
+                                        full_name: app.full_name || "",
+                                        email: app.email || "",
+                                        phone: app.phone || "",
+                                        vacancy_title: app.vacancy_title || "",
+                                        experience_years: app.experience_years || "",
+                                        offered_designation: app.offered_designation || "",
+                                        offered_salary_monthly: app.offered_salary_monthly || "",
+                                        joining_date: app.joining_date ? String(app.joining_date).slice(0, 10) : "",
+                                        status: app.status || "applied",
+                                        is_active: isRowActive,
+                                      })
+                                    }
+                                    className="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-bold"
+                                    title="Edit Applicant"
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={async () => {
+                                      if (!confirm(`Delete ${app.full_name}?`)) return;
+                                      setHrBusyId(app.id);
+                                      try {
+                                        const r = await fetch("/api/hr/recruitment", {
+                                          method: "POST",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({
+                                            action: "delete_applicant",
+                                            applicantId: app.id,
+                                            actorId: currentUser?.id,
+                                            actorName: currentUser?.name,
+                                          }),
+                                        });
+                                        const d = await r.json();
+                                        if (d.success) {
+                                          notify(`Deleted ${app.full_name}`);
+                                          fetchData();
+                                        }
+                                      } finally {
+                                        setHrBusyId(null);
+                                      }
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[11px] font-bold"
+                                    title="Delete Applicant"
+                                  >
+                                    Delete
+                                  </button>
                                   {app.status !== "selected" && app.status !== "rejected" && (
                                     <>
                                       <button
@@ -4538,7 +4680,36 @@ export default function AdminDashboardPage() {
                           {v.location} • {v.experience} • {v.salary_range}
                         </div>
                       </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextStatus = v.status === "inactive" ? "active" : "inactive";
+                            const r = await fetch("/api/hr/recruitment", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                action: "toggle_vacancy_active",
+                                vacancyId: v.id,
+                                status: nextStatus,
+                                actorId: currentUser?.id,
+                                actorName: currentUser?.name,
+                              }),
+                            });
+                            const d = await r.json();
+                            if (d.success) {
+                              notify(`Vacancy "${v.title}" marked ${nextStatus}.`);
+                              fetchData();
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border ${
+                            v.status === "inactive"
+                              ? "bg-slate-200 text-slate-800 border-slate-300"
+                              : "bg-emerald-600 text-white border-emerald-700"
+                          }`}
+                        >
+                          {v.status === "inactive" ? "Inactive" : "Active"}
+                        </button>
                         <button
                           type="button"
                           onClick={() => openEditVacancyModal(v)}
@@ -4560,6 +4731,172 @@ export default function AdminDashboardPage() {
                   ))}
                 </div>
               </div>
+
+              {/* HR User Full Details Modal (Profile + Events Added + Assigned Tasks) */}
+              {selectedHrUserModal && (
+                <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+                  <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <div>
+                        <h3 className="text-base font-extrabold text-slate-900">{selectedHrUserModal.app.full_name}</h3>
+                        <p className="text-xs text-slate-500 font-mono">
+                          {selectedHrUserModal.app.email} {selectedHrUserModal.app.phone ? `• ${selectedHrUserModal.app.phone}` : ""}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedHrUserModal(null)}
+                        className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                      <div><span className="text-slate-500 block">Vacancy / Role</span><strong className="text-slate-900">{selectedHrUserModal.app.offered_designation || selectedHrUserModal.app.vacancy_title || "—"}</strong></div>
+                      <div><span className="text-slate-500 block">Stage</span><strong className="text-slate-900 uppercase">{String(selectedHrUserModal.app.status || "applied").replace(/_/g, " ")}</strong></div>
+                      <div><span className="text-slate-500 block">Account Status</span><strong className="text-slate-900">{selectedHrUserModal.app.is_active === 0 ? "Inactive" : "Active"}</strong></div>
+                      <div><span className="text-slate-500 block">Experience</span><strong className="text-slate-900">{selectedHrUserModal.app.experience_years || "Fresh"}</strong></div>
+                      <div><span className="text-slate-500 block">Monthly Salary</span><strong className="text-slate-900">{selectedHrUserModal.app.offered_salary_monthly ? `₹${selectedHrUserModal.app.offered_salary_monthly}` : "—"}</strong></div>
+                      <div><span className="text-slate-500 block">Joining Date</span><strong className="text-slate-900">{selectedHrUserModal.app.joining_date ? String(selectedHrUserModal.app.joining_date).slice(0, 10) : "—"}</strong></div>
+                    </div>
+
+                    {/* Events Added */}
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-extrabold text-slate-900 uppercase">
+                        Events Added ({selectedHrUserModal.insight?.events?.length || 0})
+                      </h4>
+                      {(selectedHrUserModal.insight?.events || []).length === 0 ? (
+                        <p className="text-xs text-slate-500">No personal events added for this user yet.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {selectedHrUserModal.insight.events.map((ev: any) => (
+                            <div key={ev.id} className="p-2.5 rounded-xl border border-orange-200 bg-orange-50/50 flex items-center justify-between text-xs">
+                              <div>
+                                <strong className="text-slate-900">{ev.event_name}</strong>{" "}
+                                <span className="text-slate-500">({String(ev.event_type).replace(/_/g, " ")})</span>
+                              </div>
+                              <span className="font-mono text-slate-700">{String(ev.event_date).slice(0, 10)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Assigned Tasks & Types */}
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-extrabold text-slate-900 uppercase">
+                        Assigned Tasks ({selectedHrUserModal.insight?.tasks?.length || 0})
+                      </h4>
+                      {(selectedHrUserModal.insight?.tasks || []).length === 0 ? (
+                        <p className="text-xs text-slate-500">No tasks assigned to this user yet.</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {selectedHrUserModal.insight.tasks.map((t: any) => (
+                            <div key={t.id} className="p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 flex items-center justify-between gap-2 text-xs">
+                              <div>
+                                <div className="font-bold text-slate-900">{t.title}</div>
+                                <div className="text-[11px] text-slate-600">
+                                  Project: {t.project_title || "General"} &bull; Type/Priority: <strong className="uppercase">{t.priority || "medium"}</strong>
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold uppercase">
+                                  {t.status || "todo"}
+                                </span>
+                                {t.due_date && (
+                                  <div className="text-[10px] font-mono text-slate-500 mt-0.5">
+                                    Due: {String(t.due_date).slice(0, 10)}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Edit Applicant Modal */}
+              {editApplicantModal && (
+                <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+                  <div className="bg-white rounded-3xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                      <h3 className="text-base font-extrabold text-slate-900">Edit Candidate / Employee</h3>
+                      <button type="button" onClick={() => setEditApplicantModal(null)} className="p-1.5 rounded-lg hover:bg-slate-100">
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <label className="font-bold block mb-1">Full Name *</label>
+                        <input type="text" value={editApplicantModal.full_name} onChange={(e) => setEditApplicantModal({ ...editApplicantModal, full_name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">Email *</label>
+                        <input type="email" value={editApplicantModal.email} onChange={(e) => setEditApplicantModal({ ...editApplicantModal, email: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">Phone</label>
+                        <input type="text" value={editApplicantModal.phone} onChange={(e) => setEditApplicantModal({ ...editApplicantModal, phone: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">Vacancy / Designation</label>
+                        <input type="text" value={editApplicantModal.vacancy_title} onChange={(e) => setEditApplicantModal({ ...editApplicantModal, vacancy_title: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">Stage</label>
+                        <select value={editApplicantModal.status} onChange={(e) => setEditApplicantModal({ ...editApplicantModal, status: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300">
+                          <option value="applied">Applied</option>
+                          <option value="resume_viewed">Resume Viewed</option>
+                          <option value="shortlisted">Shortlisted</option>
+                          <option value="interview_scheduled">Interview Scheduled</option>
+                          <option value="selected">Selected / Onboarded</option>
+                          <option value="rejected">Rejected</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="font-bold block mb-1">Active Status</label>
+                        <select value={editApplicantModal.is_active ? "1" : "0"} onChange={(e) => setEditApplicantModal({ ...editApplicantModal, is_active: e.target.value === "1" })} className="w-full px-3 py-2 rounded-xl border border-slate-300">
+                          <option value="1">Active</option>
+                          <option value="0">Inactive</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button type="button" onClick={() => setEditApplicantModal(null)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Cancel</button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const r = await fetch("/api/hr/recruitment", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              action: "edit_applicant",
+                              ...editApplicantModal,
+                              actorId: currentUser?.id,
+                              actorName: currentUser?.name,
+                            }),
+                          });
+                          const d = await r.json();
+                          if (d.success) {
+                            notify("Candidate updated!");
+                            setEditApplicantModal(null);
+                            fetchData();
+                          } else {
+                            notify(d.error || "Update failed");
+                          }
+                        }}
+                        className="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
+                      >
+                        Save Changes
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             );
           })()}
