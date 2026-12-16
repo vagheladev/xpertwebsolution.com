@@ -89,13 +89,17 @@ export async function verifySuperAdminActor(actorId?: number | string | null): P
     return { allowed: false, actorName: "Unknown", reason: "Super Admin authentication required." };
   }
   const rows: any[] = await queryDb(
-    `SELECT id, name, role, permissions FROM users WHERE id = ? LIMIT 1`,
+    `SELECT id, first_name, last_name, email, role, permissions, status FROM users WHERE id = ? LIMIT 1`,
     [Number(actorId)]
   );
   if (!rows.length) {
     return { allowed: false, actorName: "Unknown", reason: "User account not found." };
   }
   const user = rows[0];
+  const fullName = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.email || "Admin";
+  if (user.status && String(user.status).toLowerCase() !== "active") {
+    return { allowed: false, actorName: fullName, reason: "Account is inactive." };
+  }
   const role = String(user.role || "").toLowerCase();
   let modules: string[] = [];
   try {
@@ -107,9 +111,9 @@ export async function verifySuperAdminActor(actorId?: number | string | null): P
   if (!isSuper) {
     return {
       allowed: false,
-      actorName: user.name || "User",
+      actorName: fullName,
       reason: "Permission denied: Only Super Admin can access Backup & Restore.",
     };
   }
-  return { allowed: true, actorName: user.name || "Super Admin" };
+  return { allowed: true, actorName: fullName };
 }
