@@ -52,18 +52,58 @@ export async function ensureTaskColumns() {
       CREATE TABLE IF NOT EXISTS task_comments (
         id INT AUTO_INCREMENT PRIMARY KEY,
         task_id INT NOT NULL,
+        entity_type VARCHAR(40) NOT NULL DEFAULT 'task',
+        entity_id INT NULL,
+        parent_comment_id INT NULL,
         author_user_id INT NULL,
         author_name VARCHAR(150) NOT NULL,
         author_email VARCHAR(200) NULL,
         author_role VARCHAR(40) NOT NULL DEFAULT 'employee',
+        author_avatar VARCHAR(500) NULL,
         comment_text TEXT NOT NULL,
+        attachments JSON NULL,
         is_edited TINYINT(1) NOT NULL DEFAULT 0,
         is_deleted TINYINT(1) NOT NULL DEFAULT 0,
         deleted_by_name VARCHAR(150) NULL,
         deleted_at DATETIME NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        INDEX idx_task_comments_task (task_id)
+        INDEX idx_task_comments_task (task_id),
+        INDEX idx_task_comments_parent (parent_comment_id),
+        INDEX idx_task_comments_entity (entity_type, entity_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    // Ensure new columns exist on pre-existing task_comments tables
+    const commentCols: Array<{ name: string; ddl: string }> = [
+      { name: "entity_type", ddl: "VARCHAR(40) NOT NULL DEFAULT 'task'" },
+      { name: "entity_id", ddl: "INT NULL" },
+      { name: "parent_comment_id", ddl: "INT NULL" },
+      { name: "author_avatar", ddl: "VARCHAR(500) NULL" },
+      { name: "attachments", ddl: "JSON NULL" },
+    ];
+    for (const c of commentCols) {
+      try {
+        const ex: any[] = await queryDb(`SHOW COLUMNS FROM task_comments LIKE ?`, [c.name]);
+        if (ex.length === 0) {
+          await executeDb(`ALTER TABLE task_comments ADD COLUMN ${c.name} ${c.ddl}`);
+        }
+      } catch {}
+    }
+
+    await executeDb(`
+      CREATE TABLE IF NOT EXISTS task_comment_history (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        comment_id INT NOT NULL,
+        task_id INT NOT NULL,
+        action_type ENUM('created', 'edited', 'deleted') NOT NULL,
+        actor_user_id INT NULL,
+        actor_name VARCHAR(150) NOT NULL,
+        previous_text TEXT NULL,
+        new_text TEXT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_tch_comment (comment_id),
+        INDEX idx_tch_task (task_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `);
   } catch (err) {}

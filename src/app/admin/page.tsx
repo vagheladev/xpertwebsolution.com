@@ -99,6 +99,7 @@ import {
   isDarkHexColor,
 } from "@/components/admin/AdminThemeSettingsView";
 import { BackupRestoreView } from "@/components/admin/BackupRestoreView";
+import { TaskCommentBoxModal } from "@/components/admin/TaskCommentBoxModal";
 
 type TabType =
   | "overview"
@@ -4317,206 +4318,16 @@ export default function AdminDashboardPage() {
               </div>
 
               {/* Task Two-Way Comments Modal */}
-              {commentsTaskModal && (() => {
-                const liveTask = tasks.find((tk) => tk.id === commentsTaskModal.id) || commentsTaskModal;
-                const taskComments: any[] = Array.isArray(liveTask.comments) ? liveTask.comments : [];
-                return (
-                  <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-                    <div className="bg-white rounded-3xl border border-slate-200 max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
-                      <div className="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
-                        <div>
-                          <h3 className="text-base font-extrabold text-slate-900">
-                            Task Discussion &amp; Comments ({taskComments.length})
-                          </h3>
-                          <p className="text-xs text-slate-500">
-                            Task: <strong className="text-slate-800">{liveTask.title}</strong> &bull; Email alerts auto-send between Employee &amp; Admin.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setCommentsTaskModal(null)}
-                          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                        {taskComments.length === 0 ? (
-                          <p className="text-xs text-slate-500 py-6 text-center">No comments yet. Start the discussion below.</p>
-                        ) : (
-                          taskComments.map((cm: any) => {
-                            const isDeleted = Boolean(cm.is_deleted);
-                            const isEditingThis = editingCommentId === cm.id;
-                            return (
-                              <div key={cm.id} className="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-1.5 relative">
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2 text-xs">
-                                    <strong className="text-slate-900">{cm.author_name}</strong>
-                                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${
-                                      cm.author_role === "admin" || cm.author_role === "super_admin"
-                                        ? "bg-indigo-100 text-indigo-800"
-                                        : "bg-emerald-100 text-emerald-800"
-                                    }`}>
-                                      {cm.author_role}
-                                    </span>
-                                    <span className="text-[10px] font-mono text-slate-400">
-                                      {cm.created_at ? new Date(cm.created_at).toLocaleString("en-IN") : ""}
-                                      {Boolean(cm.is_edited) && !isDeleted ? " (edited)" : ""}
-                                    </span>
-                                  </div>
-
-                                  {!isDeleted && (
-                                    <div className="relative">
-                                      <button
-                                        type="button"
-                                        onClick={() => setCommentMenuOpenId(commentMenuOpenId === cm.id ? null : cm.id)}
-                                        className="px-2 py-0.5 rounded-lg hover:bg-slate-200 text-slate-600 font-extrabold text-xs"
-                                        title="Edit or Delete comment"
-                                      >
-                                        ...
-                                      </button>
-                                      {commentMenuOpenId === cm.id && (
-                                        <div className="absolute right-0 mt-1 w-28 rounded-xl bg-white border border-slate-200 shadow-lg py-1 z-20 text-xs">
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setEditingCommentId(cm.id);
-                                              setEditingCommentText(cm.comment_text);
-                                              setCommentMenuOpenId(null);
-                                            }}
-                                            className="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 font-semibold"
-                                          >
-                                            Edit
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={async () => {
-                                              setCommentMenuOpenId(null);
-                                              const r = await fetch(
-                                                `/api/tasks/comments?commentId=${cm.id}&deletedBy=${encodeURIComponent(currentUser?.name || "Admin")}`,
-                                                { method: "DELETE" }
-                                              );
-                                              const d = await r.json();
-                                              if (d.success) {
-                                                notify("Comment deleted.");
-                                                fetchData();
-                                              }
-                                            }}
-                                            className="w-full text-left px-3 py-1.5 hover:bg-rose-50 text-rose-700 font-semibold"
-                                          >
-                                            Delete
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-
-                                {isDeleted ? (
-                                  <p className="text-xs italic text-slate-500">
-                                    This comment was deleted by {cm.deleted_by_name || "someone"}.
-                                  </p>
-                                ) : isEditingThis ? (
-                                  <div className="space-y-2 pt-1">
-                                    <textarea
-                                      rows={2}
-                                      value={editingCommentText}
-                                      onChange={(e) => setEditingCommentText(e.target.value)}
-                                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
-                                    />
-                                    <div className="flex justify-end gap-2">
-                                      <button
-                                        type="button"
-                                        onClick={() => setEditingCommentId(null)}
-                                        className="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold"
-                                      >
-                                        Cancel
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={async () => {
-                                          const r = await fetch("/api/tasks/comments", {
-                                            method: "PUT",
-                                            headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ commentId: cm.id, commentText: editingCommentText }),
-                                          });
-                                          const d = await r.json();
-                                          if (d.success) {
-                                            setEditingCommentId(null);
-                                            notify("Comment updated.");
-                                            fetchData();
-                                          }
-                                        }}
-                                        className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold"
-                                      >
-                                        Save
-                                      </button>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">{cm.comment_text}</p>
-                                )}
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
-
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          if (!newTaskCommentText.trim()) return;
-                          setSavingComment(true);
-                          try {
-                            const r = await fetch("/api/tasks/comments", {
-                              method: "POST",
-                              headers: { "Content-Type": "application/json" },
-                              body: JSON.stringify({
-                                taskId: liveTask.id,
-                                authorUserId: currentUser?.id,
-                                authorName: currentUser?.name || "Admin",
-                                authorEmail: currentUser?.email || "",
-                                authorRole: currentUser?.role || "admin",
-                                commentText: newTaskCommentText,
-                              }),
-                            });
-                            const d = await r.json();
-                            if (d.success) {
-                              setNewTaskCommentText("");
-                              notify("Comment posted & email notification sent!");
-                              fetchData();
-                            } else {
-                              alert(d.message || "Failed to post comment");
-                            }
-                          } finally {
-                            setSavingComment(false);
-                          }
-                        }}
-                        className="pt-3 border-t border-slate-100 space-y-2 shrink-0"
-                      >
-                        <textarea
-                          rows={2}
-                          required
-                          value={newTaskCommentText}
-                          onChange={(e) => setNewTaskCommentText(e.target.value)}
-                          placeholder="Write a comment or update (auto-emails Employee / Admin)..."
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white"
-                        />
-                        <div className="flex justify-end">
-                          <button
-                            type="submit"
-                            disabled={savingComment}
-                            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50"
-                          >
-                            {savingComment ? "Posting & Emailing..." : "Post Comment"}
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                );
-              })()}
+              {commentsTaskModal && (
+                <TaskCommentBoxModal
+                  task={tasks.find((tk) => tk.id === commentsTaskModal.id) || commentsTaskModal}
+                  entityType="task"
+                  currentUser={currentUser}
+                  onClose={() => setCommentsTaskModal(null)}
+                  onRefreshParent={fetchData}
+                  onNotify={(msg) => notify(msg)}
+                />
+              )}
             </div>
           )}
 
