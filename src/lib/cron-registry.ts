@@ -25,6 +25,17 @@ export const CRON_REGISTRY: CronJobDefinition[] = [
     method: "GET",
   },
   {
+    key: "full_project_db_backup",
+    name: "Daily Full Project & Database Backup",
+    description: "Creates encrypted full project + MySQL backup (.zip/.sql), verifies integrity & emails report",
+    frequency: "daily",
+    defaultEnabled: true,
+    defaultTime: "00:00",
+    endpoint: "/api/admin/backups/cron",
+    method: "POST",
+    emailModuleKey: "system",
+  },
+  {
     key: "db_backup_daily",
     name: "Daily Database Backup & Email",
     description: "Exports full MySQL SQL backup (.zip) without deleting existing data and emails it",

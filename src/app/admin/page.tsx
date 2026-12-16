@@ -74,6 +74,7 @@ import {
   Github,
   Globe2,
   BookOpen,
+  Database,
 } from "lucide-react";
 import { usePortal } from "@/context/PortalContext";
 import { COMPANY_INFO } from "@/data/company";
@@ -97,6 +98,7 @@ import {
   DEFAULT_ADMIN_THEME,
   isDarkHexColor,
 } from "@/components/admin/AdminThemeSettingsView";
+import { BackupRestoreView } from "@/components/admin/BackupRestoreView";
 
 type TabType =
   | "overview"
@@ -127,6 +129,7 @@ type TabType =
   | "audit"
   | "menu_manager"
   | "front_effect"
+  | "backup_restore"
   | "settings";
 
 export interface MobileContactItem {
@@ -3198,6 +3201,7 @@ export default function AdminDashboardPage() {
       icon: Settings,
       items: [
         { id: "settings", label: "System Settings & Config", icon: Settings, badge: "⚙" },
+        { id: "backup_restore", label: "Backup & Restore", icon: Database, badge: "12AM" },
         { id: "menu_manager", label: "Menu & Submenu Manager", icon: Menu, badge: "AI SEO" },
         { id: "front_effect", label: "Front Effect", icon: Sparkles, badge: "ON/OFF" },
         { id: "users", label: "User Roles & Permissions", icon: ShieldCheck, badge: usersList.length },
@@ -3218,6 +3222,7 @@ export default function AdminDashboardPage() {
     parsedUserModules.length > 0;
 
   const canAccessModule = (moduleId: string): boolean => {
+    if (moduleId === "backup_restore") return isFullAdmin;
     if (isFullAdmin) return true;
     if (parsedUserModules.length > 0) return parsedUserModules.includes(moduleId);
     return ["tasks", "daily_updates", "projects"].includes(moduleId);
@@ -7323,6 +7328,15 @@ export default function AdminDashboardPage() {
             />
           )}
 
+          {/* ================= TAB: BACKUP & RESTORE (UNDER SETTINGS, SUPER ADMIN ONLY) ================= */}
+          {activeTab === "backup_restore" && (
+            <BackupRestoreView
+              actorId={currentUser?.id}
+              isSuperAdmin={isFullAdmin}
+              onNotify={(msg) => notify(msg)}
+            />
+          )}
+
           {/* ================= TAB: FRONT EFFECT (UNDER SETTINGS) ================= */}
           {activeTab === "front_effect" && (
             <FrontEffectSettingsView
@@ -7359,6 +7373,16 @@ export default function AdminDashboardPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {isFullAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectAdminTab("backup_restore")}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Database className="w-3.5 h-3.5" />
+                      <span>Backup &amp; Restore</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleSelectAdminTab("front_effect")}
