@@ -185,9 +185,11 @@ export async function POST(req: NextRequest) {
     const isAdminAuthor = isPrivilegeRole(roleStr);
     const notifyEmails = new Set<string>();
 
-    if (isAdminAuthor && task?.assigned_email) {
+    // Always notify the task's assigned person (unless they wrote the comment themselves)
+    if (task?.assigned_email) {
       notifyEmails.add(String(task.assigned_email).trim());
-    } else if (!isAdminAuthor) {
+    }
+    if (!isAdminAuthor) {
       const adminRecip = String(smtp.inquiryRecipientEmail || "vagheladevr@gmail.com").trim();
       if (adminRecip) notifyEmails.add(adminRecip);
     }

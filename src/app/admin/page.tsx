@@ -4316,18 +4316,6 @@ export default function AdminDashboardPage() {
                   </table>
                 </div>
               </div>
-
-              {/* Task Two-Way Comments Modal */}
-              {commentsTaskModal && (
-                <TaskCommentBoxModal
-                  task={tasks.find((tk) => tk.id === commentsTaskModal.id) || commentsTaskModal}
-                  entityType="task"
-                  currentUser={currentUser}
-                  onClose={() => setCommentsTaskModal(null)}
-                  onRefreshParent={fetchData}
-                  onNotify={(msg) => notify(msg)}
-                />
-              )}
             </div>
           )}
 
@@ -9058,6 +9046,18 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* ================= MODALS ================= */}
+
+      {/* Task Two-Way Comments Modal */}
+      {commentsTaskModal && (
+        <TaskCommentBoxModal
+          task={tasks.find((tk) => tk.id === commentsTaskModal.id) || commentsTaskModal}
+          entityType="task"
+          currentUser={currentUser}
+          onClose={() => setCommentsTaskModal(null)}
+          onRefreshParent={fetchData}
+          onNotify={(msg) => notify(msg)}
+        />
+      )}
 
       {/* Modal 1: Add / Edit Vacancy */}
       {newVacancyModal && (
