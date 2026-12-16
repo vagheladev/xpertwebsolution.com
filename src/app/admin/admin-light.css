@@ -261,3 +261,108 @@
 .admin-light-theme ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* ============================================================================
+   DYNAMIC PREMIUM THEME & CUSTOM COLOR STUDIO VARIABLES
+   ============================================================================ */
+
+/* Workspace Background */
+.admin-light-theme[data-theme-custom="true"] main {
+  background: var(--admin-main-bg, #f1f5f9) !important;
+}
+
+/* Header Background & Text */
+.admin-light-theme[data-theme-custom="true"] header {
+  background: var(--admin-header-bg, #ffffff) !important;
+  color: var(--admin-header-text, #0f172a) !important;
+}
+
+.admin-light-theme[data-theme-custom="true"] header .header-brand-title,
+.admin-light-theme[data-theme-custom="true"] header .header-brand-sub {
+  color: var(--admin-header-text, #0f172a) !important;
+}
+
+.admin-light-theme[data-header-dark="true"] header {
+  border-bottom-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.admin-light-theme[data-header-dark="true"] header button:not(.header-active-btn):not(.bg-rose-600),
+.admin-light-theme[data-header-dark="true"] header a:not(.header-brand-link) {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: var(--admin-header-text, #ffffff) !important;
+}
+
+.admin-light-theme[data-header-dark="true"] header button:not(.header-active-btn) svg,
+.admin-light-theme[data-header-dark="true"] header a:not(.header-brand-link) svg {
+  color: var(--admin-header-text, #ffffff) !important;
+}
+
+.admin-light-theme[data-theme-custom="true"][data-header-dark="false"] header button:not(.header-active-btn),
+.admin-light-theme[data-theme-custom="true"][data-header-dark="false"] header a:not(.header-brand-link) {
+  color: var(--admin-header-text, #0f172a) !important;
+}
+
+.admin-light-theme[data-theme-custom="true"] header .header-active-btn {
+  background-color: var(--admin-accent-color, #4f46e5) !important;
+  border-color: var(--admin-accent-color, #4f46e5) !important;
+  color: #ffffff !important;
+}
+
+/* Left Sidebar Background & Text */
+.admin-light-theme[data-theme-custom="true"] aside,
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar {
+  background: var(--admin-sidebar-bg, #ffffff) !important;
+  color: var(--admin-sidebar-text, #1e293b) !important;
+}
+
+.admin-light-theme[data-theme-custom="true"] aside button,
+.admin-light-theme[data-theme-custom="true"] aside span,
+.admin-light-theme[data-theme-custom="true"] aside svg,
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar button,
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar span,
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar svg {
+  color: var(--admin-sidebar-text, #1e293b) !important;
+}
+
+.admin-light-theme[data-sidebar-dark="true"] aside {
+  border-right-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.admin-light-theme[data-sidebar-dark="true"] aside nav > div,
+.admin-light-theme[data-sidebar-dark="true"] .admin-mobile-sidebar .sidebar-group-card {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.admin-light-theme[data-sidebar-dark="true"] aside .sidebar-footer {
+  background-color: rgba(0, 0, 0, 0.2) !important;
+  border-top-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.admin-light-theme[data-sidebar-dark="true"] aside nav span[class*="bg-slate-200"] {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Active Sidebar Item & Icon Box */
+.admin-light-theme[data-theme-custom="true"] aside button[class*="bg-blue-600"],
+.admin-light-theme[data-theme-custom="true"] aside button[class*="bg-indigo-600"],
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar button[class*="bg-blue-600"],
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar button[class*="bg-indigo-600"] {
+  background: var(--admin-accent-color, #4f46e5) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.35) !important;
+}
+
+.admin-light-theme[data-theme-custom="true"] aside button[class*="bg-blue-600"] *,
+.admin-light-theme[data-theme-custom="true"] aside button[class*="bg-indigo-600"] *,
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar button[class*="bg-blue-600"] *,
+.admin-light-theme[data-theme-custom="true"] .admin-mobile-sidebar button[class*="bg-indigo-600"] * {
+  color: #ffffff !important;
+}
+
+/* Global All Fonts Color Override (when enabled) */
+.admin-light-theme[data-custom-font="true"] main,
+.admin-light-theme[data-custom-font="true"] main :is(h1, h2, h3, h4, h5, h6, p, span, label, td, th, li, a, input, select, textarea):not([class*="bg-blue-6"] *):not([class*="bg-indigo-6"] *):not([class*="bg-emerald-6"] *):not([class*="bg-rose-6"] *):not([class*="bg-violet-6"] *):not([class*="bg-purple-6"] *):not([class*="bg-amber-6"] *):not([class*="bg-red-6"] *):not([class*="bg-green-6"] *):not([class*="bg-slate-9"] *):not(.text-white) {
+  color: var(--admin-font-color, #0f172a) !important;
+}

@@ -91,6 +91,12 @@ import { FrontEffectSettingsView } from "@/components/admin/FrontEffectSettingsV
 import { SalarySlipsView } from "@/components/admin/SalarySlipsView";
 import { ProjectInvoiceModal, ProjectInvoiceData } from "@/components/admin/ProjectInvoiceModal";
 import { downloadInvoicePdf } from "@/lib/downloadPdf";
+import {
+  AdminThemeSettingsView,
+  AdminThemeConfig,
+  DEFAULT_ADMIN_THEME,
+  isDarkHexColor,
+} from "@/components/admin/AdminThemeSettingsView";
 
 type TabType =
   | "overview"
@@ -162,6 +168,8 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(false);
     const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [adminTheme, setAdminTheme] = useState<AdminThemeConfig>(DEFAULT_ADMIN_THEME);
+  const [savingAdminTheme, setSavingAdminTheme] = useState(false);
 
   // Data states from DB
   const [stats, setStats] = useState<any>(null);
@@ -914,6 +922,18 @@ export default function AdminDashboardPage() {
           if (d.settings.social_whatsapp) setSocialWhatsapp(d.settings.social_whatsapp);
           if (d.settings.social_github) setSocialGithub(d.settings.social_github);
           if (d.settings.social_skype) setSocialSkype(d.settings.social_skype);
+          if (d.settings.admin_theme_config) {
+            try {
+              const parsedTheme = JSON.parse(d.settings.admin_theme_config);
+              if (parsedTheme && typeof parsedTheme === "object") {
+                const merged = { ...DEFAULT_ADMIN_THEME, ...parsedTheme };
+                setAdminTheme(merged);
+                try {
+                  localStorage.setItem("xws_admin_theme_v2", JSON.stringify(merged));
+                } catch {}
+              }
+            } catch {}
+          }
         }
         if (d.notifications) setNotificationsList(d.notifications);
         if (typeof d.unreadCount === "number") setUnreadNotificationsCount(d.unreadCount);
@@ -927,16 +947,13 @@ export default function AdminDashboardPage() {
     fetchData();
     fetchSettingsAndNotifs();
     try {
-      [
-        "xws_admin_theme_color",
-        "xws_admin_header_color",
-        "xws_admin_header_text_color",
-        "xws_admin_sidebar_color",
-        "xws_admin_sidebar_text_color",
-        "xws_admin_center_color",
-        "xws_admin_center_text_color",
-        "xws_admin_accent_color",
-      ].forEach((k) => localStorage.removeItem(k));
+      const cached = localStorage.getItem("xws_admin_theme_v2");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && typeof parsed === "object") {
+          setAdminTheme({ ...DEFAULT_ADMIN_THEME, ...parsed });
+        }
+      }
     } catch {}
 
     function handleClickOutside(e: MouseEvent) {
@@ -954,6 +971,44 @@ export default function AdminDashboardPage() {
       clearInterval(clockTimer);
     };
   }, []);
+
+  const handleSaveAdminTheme = async (themeToSave: AdminThemeConfig) => {
+    setSavingAdminTheme(true);
+    try {
+      const payload = JSON.stringify(themeToSave);
+      try {
+        localStorage.setItem("xws_admin_theme_v2", payload);
+      } catch {}
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_settings",
+          actorId: currentUser?.id,
+          actorName: currentUser?.name,
+          settings: { admin_theme_config: payload },
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setActionMessage("Admin theme & color settings saved!");
+        setTimeout(() => setActionMessage(null), 4000);
+      } else {
+        setActionMessage(data.error || "Failed to save theme settings.");
+        setTimeout(() => setActionMessage(null), 4000);
+      }
+    } catch {
+      setActionMessage("Error saving theme settings.");
+      setTimeout(() => setActionMessage(null), 4000);
+    } finally {
+      setSavingAdminTheme(false);
+    }
+  };
+
+  const handleResetAdminTheme = async () => {
+    setAdminTheme(DEFAULT_ADMIN_THEME);
+    await handleSaveAdminTheme(DEFAULT_ADMIN_THEME);
+  };
 
   // Save Email & Profile Handler
   const handleSaveEmailAndProfile = async (e: React.FormEvent) => {
@@ -3251,8 +3306,35 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const isCustomThemeActive =
+    adminTheme.presetId !== "executive-light" ||
+    adminTheme.headerBg.toLowerCase() !== DEFAULT_ADMIN_THEME.headerBg ||
+    adminTheme.headerText.toLowerCase() !== DEFAULT_ADMIN_THEME.headerText ||
+    adminTheme.sidebarBg.toLowerCase() !== DEFAULT_ADMIN_THEME.sidebarBg ||
+    adminTheme.sidebarText.toLowerCase() !== DEFAULT_ADMIN_THEME.sidebarText ||
+    adminTheme.mainBg.toLowerCase() !== DEFAULT_ADMIN_THEME.mainBg ||
+    adminTheme.accentColor.toLowerCase() !== DEFAULT_ADMIN_THEME.accentColor ||
+    adminTheme.customFontEnabled;
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div
+      className="admin-light-theme min-h-screen bg-slate-50 text-slate-900 flex flex-col"
+      data-theme-custom={isCustomThemeActive ? "true" : "false"}
+      data-header-dark={isCustomThemeActive && isDarkHexColor(adminTheme.headerBg) ? "true" : "false"}
+      data-sidebar-dark={isCustomThemeActive && isDarkHexColor(adminTheme.sidebarBg) ? "true" : "false"}
+      data-custom-font={adminTheme.customFontEnabled ? "true" : "false"}
+      style={
+        {
+          "--admin-header-bg": adminTheme.headerBg,
+          "--admin-header-text": adminTheme.headerText,
+          "--admin-sidebar-bg": adminTheme.sidebarBg,
+          "--admin-sidebar-text": adminTheme.sidebarText,
+          "--admin-font-color": adminTheme.fontColor,
+          "--admin-accent-color": adminTheme.accentColor,
+          "--admin-main-bg": adminTheme.mainBg,
+        } as React.CSSProperties
+      }
+    >
       {/* Toast Notification Banner */}
       {actionMessage && (
         <div className="fixed top-20 right-4 z-50 p-4 rounded-2xl bg-emerald-950/95 border border-emerald-700 text-white shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
@@ -3273,7 +3355,7 @@ export default function AdminDashboardPage() {
             <Menu className="w-5 h-5" />
           </button>
 
-          <Link href="/" className="flex items-center gap-2.5 group" title="Xpert Web Solution">
+          <Link href="/" className="header-brand-link flex items-center gap-2.5 group" title="Xpert Web Solution">
             <div className="h-9 px-2.5 py-1 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <img
                 src="/logo-xpertwebsolution.png"
@@ -3282,10 +3364,10 @@ export default function AdminDashboardPage() {
               />
             </div>
             <div className="hidden sm:flex flex-col leading-none">
-              <span className="text-sm font-extrabold text-slate-900 tracking-tight">
+              <span className="header-brand-title text-sm font-extrabold text-slate-900 tracking-tight">
                 Xpert Web Solution
               </span>
-              <span className="text-[10px] font-semibold text-indigo-600 mt-0.5">
+              <span className="header-brand-sub text-[10px] font-semibold text-indigo-600 mt-0.5">
                 Smart Web &amp; AI Innovation
               </span>
             </div>
@@ -3327,7 +3409,7 @@ export default function AdminDashboardPage() {
             onClick={() => handleSelectAdminTab("settings")}
             className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all ${
               activeTab === "settings" || activeTab === "menu_manager" || activeTab === "front_effect"
-                ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                ? "header-active-btn bg-indigo-600 text-white border-indigo-600 shadow-xs"
                 : "bg-slate-100 hover:bg-slate-200/80 border-slate-200 text-slate-700"
             }`}
           >
@@ -3624,7 +3706,7 @@ export default function AdminDashboardPage() {
           </nav>
 
           {/* Footer info in Light Blue Left Sidebar */}
-          <div className="p-4 border-t border-blue-200/80 bg-blue-50/50 text-[11px] text-slate-600 flex items-center justify-between">
+          <div className="sidebar-footer p-4 border-t border-blue-200/80 bg-blue-50/50 text-[11px] text-slate-600 flex items-center justify-between">
             <span className="font-medium text-slate-700">Xpert Web Solution</span>
             <button
               onClick={fetchData}
@@ -3652,7 +3734,7 @@ export default function AdminDashboardPage() {
         {mobileSidebarOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileSidebarOpen(false)}></div>
-            <div className="fixed inset-y-0 left-0 w-72 bg-[#f0f7ff] p-5 overflow-y-auto flex flex-col justify-between shadow-2xl border-r border-blue-200">
+            <div className="admin-mobile-sidebar fixed inset-y-0 left-0 w-72 bg-[#f0f7ff] p-5 overflow-y-auto flex flex-col justify-between shadow-2xl border-r border-blue-200">
               <div>
                 <div className="flex items-center justify-between pb-4 border-b border-blue-200 mb-4">
                   <Link href="/" className="flex items-center gap-2.5">
@@ -3671,7 +3753,7 @@ export default function AdminDashboardPage() {
                     const isGroupOpen = openMenuGroup === group.id;
                     const hasActiveChild = group.items.some((i) => i.id === activeTab);
                     return (
-                      <div key={group.id} className="rounded-xl border border-blue-200/80 bg-white/80">
+                      <div key={group.id} className="sidebar-group-card rounded-xl border border-blue-200/80 bg-white/80">
                         <button
                           type="button"
                           onClick={() => {
@@ -7302,6 +7384,15 @@ export default function AdminDashboardPage() {
                   </button>
                 </div>
               </div>
+
+              {/* SECTION 0: ADMIN THEME & COLOR STUDIO */}
+              <AdminThemeSettingsView
+                theme={adminTheme}
+                onChange={(next) => setAdminTheme(next)}
+                onSave={handleSaveAdminTheme}
+                onReset={handleResetAdminTheme}
+                saving={savingAdminTheme}
+              />
 
               {/* SECTION 1: EMAIL CHANGE & ADMIN PROFILE */}
               <div className="rounded-3xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
