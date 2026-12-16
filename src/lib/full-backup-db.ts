@@ -89,16 +89,13 @@ export async function verifySuperAdminActor(actorId?: number | string | null): P
     return { allowed: false, actorName: "Unknown", reason: "Super Admin authentication required." };
   }
   const rows: any[] = await queryDb(
-    `SELECT id, name, role, permissions, is_active FROM users WHERE id = ? LIMIT 1`,
+    `SELECT id, name, role, permissions FROM users WHERE id = ? LIMIT 1`,
     [Number(actorId)]
   );
   if (!rows.length) {
     return { allowed: false, actorName: "Unknown", reason: "User account not found." };
   }
   const user = rows[0];
-  if (user.is_active === 0) {
-    return { allowed: false, actorName: user.name || "User", reason: "Account is inactive." };
-  }
   const role = String(user.role || "").toLowerCase();
   let modules: string[] = [];
   try {
