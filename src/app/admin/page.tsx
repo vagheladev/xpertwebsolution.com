@@ -103,6 +103,7 @@ import { TaskCommentBoxModal } from "@/components/admin/TaskCommentBoxModal";
 import { SiteMonitorCommandCenter } from "@/components/admin/SiteMonitorCommandCenter";
 import { DomainManagementPanel } from "@/components/admin/DomainManagementPanel";
 import { BackupsFolderView } from "@/components/admin/BackupsFolderView";
+import { ProjectEditAndContactsModal } from "@/components/admin/ProjectEditAndContactsModal";
 
 type TabType =
   | "overview"
@@ -236,6 +237,10 @@ export default function AdminDashboardPage() {
 
   // New Project State (Budget: monthly, 2 milestone, 3 milestone, 4 milestone, full payment)
   const [newProjectModal, setNewProjectModal] = useState(false);
+  const [projectManageModal, setProjectManageModal] = useState<{
+    project: any;
+    initialTab: "edit" | "contacts";
+  } | null>(null);
   const [projTitle, setProjTitle] = useState("");
   const [projCategory, setProjCategory] = useState("AI & Automation");
   const [projClient, setProjClient] = useState("");
@@ -1629,6 +1634,21 @@ export default function AdminDashboardPage() {
     const d = await res.json();
     if (d.success) {
       notify(d.message);
+      const createdProject = {
+        id: d.id,
+        title: projTitle,
+        client_name: projClient,
+        client_company: projClientCompany,
+        client_email: projClientEmail,
+        client_phone: projClientPhone,
+        budget: projBudget,
+        budget_type: projBudgetType,
+        monthly_amount: projMonthlyAmount,
+        monthly_billing_day: projMonthlyBillingDay,
+        invoice_description: projInvoiceDescription,
+        description: projDesc,
+        status: "in_progress",
+      };
       setNewProjectModal(false);
       setProjTitle("");
       setProjClient("");
@@ -1643,6 +1663,12 @@ export default function AdminDashboardPage() {
       setProjDesc("");
       fetchData();
       fetchInvoices();
+      if (d.id) {
+        setProjectManageModal({
+          project: createdProject,
+          initialTab: "contacts",
+        });
+      }
     } else {
       notify(d.message || "Failed to create project");
     }
@@ -5225,7 +5251,29 @@ export default function AdminDashboardPage() {
 
                       {/* Bottom Card Actions */}
                       <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <button
+                            onClick={() =>
+                              setProjectManageModal({
+                                project: proj,
+                                initialTab: "edit",
+                              })
+                            }
+                            className="text-indigo-400 hover:text-indigo-300 font-semibold"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() =>
+                              setProjectManageModal({
+                                project: proj,
+                                initialTab: "contacts",
+                              })
+                            }
+                            className="text-emerald-400 hover:text-emerald-300 font-semibold"
+                          >
+                            Contacts
+                          </button>
                           <button
                             onClick={() => {
                               setTaskProjectId(proj.id);
@@ -8794,6 +8842,20 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* ================= MODALS ================= */}
+
+      {/* Project Edit & Multi-Contact Persons Modal */}
+      {projectManageModal && (
+        <ProjectEditAndContactsModal
+          project={projectManageModal.project}
+          initialTab={projectManageModal.initialTab}
+          onClose={() => setProjectManageModal(null)}
+          onUpdated={() => {
+            fetchData();
+            fetchInvoices();
+          }}
+          notify={notify}
+        />
+      )}
 
       {/* Task Two-Way Comments Modal */}
       {commentsTaskModal && (
