@@ -123,19 +123,19 @@ export async function GET(req: Request) {
       .sort()
       .reverse()[0] || null;
 
-    const [[schedTodayRow]]: any = await queryDb(
+    const [schedTodayRow]: any = await queryDb(
       `SELECT COUNT(*) AS c FROM site_monitor_email_queue WHERE DATE(official_scheduled_at) = CURDATE()`
     );
-    const [[sentTodayRow]]: any = await queryDb(
+    const [sentTodayRow]: any = await queryDb(
       `SELECT COUNT(*) AS c FROM site_monitor_email_queue WHERE status = 'sent' AND DATE(actual_sent_at) = CURDATE()`
     );
-    const [[pendingRow]]: any = await queryDb(
+    const [pendingRow]: any = await queryDb(
       `SELECT COUNT(*) AS c FROM site_monitor_email_queue WHERE status IN ('pending', 'postponed')`
     );
-    const [[failedRow]]: any = await queryDb(
+    const [failedRow]: any = await queryDb(
       `SELECT COUNT(*) AS c FROM site_monitor_email_queue WHERE status = 'failed'`
     );
-    const [[nextSchedRow]]: any = await queryDb(
+    const [nextSchedRow]: any = await queryDb(
       `SELECT randomized_send_at FROM site_monitor_email_queue WHERE status IN ('pending', 'postponed') ORDER BY randomized_send_at ASC LIMIT 1`
     );
 

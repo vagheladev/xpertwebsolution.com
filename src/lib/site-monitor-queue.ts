@@ -233,13 +233,13 @@ export async function processSiteMonitorEmailQueue(): Promise<{
   const rate = await getSiteMonitorRateSettings();
 
   // Check daily & hourly Gmail/SMTP quotas
-  const [[dailyRow]]: any = await queryDb(
+  const [dailyRow]: any = await queryDb(
     `SELECT COUNT(*) AS c FROM site_monitor_email_queue WHERE status = 'sent' AND DATE(actual_sent_at) = CURDATE()`
   );
-  const [[hourlyRow]]: any = await queryDb(
+  const [hourlyRow]: any = await queryDb(
     `SELECT COUNT(*) AS c FROM site_monitor_email_queue WHERE status = 'sent' AND actual_sent_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)`
   );
-  const [[lastSentRow]]: any = await queryDb(
+  const [lastSentRow]: any = await queryDb(
     `SELECT actual_sent_at FROM site_monitor_email_queue WHERE status = 'sent' ORDER BY actual_sent_at DESC LIMIT 1`
   );
 
