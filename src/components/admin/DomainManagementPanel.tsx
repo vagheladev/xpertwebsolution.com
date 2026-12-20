@@ -74,6 +74,7 @@ export function DomainManagementPanel({
 
   // Admin Direct Payment Modal
   const [payDom, setPayDom] = useState<any | null>(null);
+  const [payScope, setPayScope] = useState<"domain" | "hosting" | "both">("both");
   const [payDuration, setPayDuration] = useState<1 | 2>(1);
   const [payAmount, setPayAmount] = useState(0);
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
@@ -199,12 +200,22 @@ export function DomainManagementPanel({
     if (d.success) setDomainRenewals(d.renewals || []);
   };
 
+  const computeAdminPayAmount = (dom: any, scope: "domain" | "hosting" | "both", yr: 1 | 2) => {
+    const domUnit = Number(dom.renewal_price || 3500);
+    const hostUnit = Number(dom.hosting_plan_price || 14999);
+    const unit = scope === "domain" ? domUnit : scope === "hosting" ? hostUnit : domUnit + hostUnit;
+    const tax = Number(dom.tax_percent ?? 18);
+    return Number((unit * yr * (1 + tax / 100)).toFixed(2));
+  };
+
   const openAdminPayModal = (dom: any) => {
     setPayDom(dom);
+    const dt = String(dom.domain_type || "").toLowerCase();
+    const initialScope: "domain" | "hosting" | "both" =
+      dt.includes("only domain") ? "domain" : dt.includes("only hosting") ? "hosting" : "both";
+    setPayScope(initialScope);
     setPayDuration(1);
-    const unit = Number(dom.renewal_price || 3500);
-    const tax = Number(dom.tax_percent ?? 18);
-    setPayAmount(Number((unit * (1 + tax / 100)).toFixed(2)));
+    setPayAmount(computeAdminPayAmount(dom, initialScope, 1));
     setPayDate(new Date().toISOString().slice(0, 10));
     setPayType("PhonePe");
     setPayTxn("");
@@ -223,6 +234,9 @@ export function DomainManagementPanel({
           action: "create_renewal",
           domainId: payDom.id,
           durationYears: payDuration,
+          renewalScope: payScope,
+          hostingPlanName: payDom.hosting_plan_name,
+          hostingPlanPrice: Number(payDom.hosting_plan_price || 14999),
           actorName,
         }),
       });
@@ -832,6 +846,23 @@ export function DomainManagementPanel({
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
               <div>Client: <strong>{payDom.client_name}</strong></div>
               <div>Domain: <strong>{payDom.domain_name}</strong></div>
+              <div>Hosting Plan: <strong>{payDom.hosting_plan_name || "Standard Plan"}</strong> (₹{Number(payDom.hosting_plan_price || 14999).toLocaleString("en-IN")}/yr)</div>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Hosting &amp; Domain Plan Scope</label>
+              <select
+                value={payScope}
+                onChange={(e) => {
+                  const sc = e.target.value as "domain" | "hosting" | "both";
+                  setPayScope(sc);
+                  setPayAmount(computeAdminPayAmount(payDom, sc, payDuration));
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
+              >
+                <option value="domain">Domain Only (₹{Number(payDom.renewal_price || 3500).toLocaleString("en-IN")}/yr)</option>
+                <option value="hosting">Hosting Plan Only (₹{Number(payDom.hosting_plan_price || 14999).toLocaleString("en-IN")}/yr)</option>
+                <option value="both">Domain + Hosting Plan (₹{(Number(payDom.renewal_price || 3500) + Number(payDom.hosting_plan_price || 14999)).toLocaleString("en-IN")}/yr)</option>
+              </select>
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Renewal Duration</label>
@@ -840,9 +871,7 @@ export function DomainManagementPanel({
                 onChange={(e) => {
                   const yr = Number(e.target.value) === 2 ? 2 : 1;
                   setPayDuration(yr);
-                  const unit = Number(payDom.renewal_price || 3500);
-                  const tax = Number(payDom.tax_percent ?? 18);
-                  setPayAmount(Number((unit * yr * (1 + tax / 100)).toFixed(2)));
+                  setPayAmount(computeAdminPayAmount(payDom, payScope, yr));
                 }}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
               >

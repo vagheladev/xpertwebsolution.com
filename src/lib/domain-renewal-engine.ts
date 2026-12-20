@@ -56,6 +56,9 @@ function generateUniqueDocNumber(prefix: string): string {
 export async function createDomainRenewalInvoice(params: {
   domainId: number;
   durationYears: 1 | 2;
+  renewalScope?: "domain" | "hosting" | "both";
+  hostingPlanName?: string;
+  hostingPlanPrice?: number;
   createdBy?: string;
 }) {
   await ensureDomainRenewalTables();
@@ -64,9 +67,20 @@ export async function createDomainRenewalInvoice(params: {
   const dom = rows[0];
 
   const duration: 1 | 2 = Number(params.durationYears) === 2 ? 2 : 1;
-  const unitPrice = Number(dom.renewal_price || 3500);
+  const scope: "domain" | "hosting" | "both" =
+    params.renewalScope === "hosting" || params.renewalScope === "both" ? params.renewalScope : "domain";
+
+  const domainUnitPrice = Number(dom.renewal_price || 3500);
+  const hostingUnitPrice =
+    params.hostingPlanPrice !== undefined ? Number(params.hostingPlanPrice) : Number(dom.hosting_plan_price || 14999);
+  const planName = params.hostingPlanName || dom.hosting_plan_name || "Standard Plan (Cloud Hosting)";
+
+  let unitTotal = domainUnitPrice;
+  if (scope === "hosting") unitTotal = hostingUnitPrice;
+  else if (scope === "both") unitTotal = domainUnitPrice + hostingUnitPrice;
+
   const taxPct = Number(dom.tax_percent ?? 18);
-  const baseAmount = Number((unitPrice * duration).toFixed(2));
+  const baseAmount = Number((unitTotal * duration).toFixed(2));
   const taxAmount = Number(((baseAmount * taxPct) / 100).toFixed(2));
   const totalAmount = Number((baseAmount + taxAmount).toFixed(2));
 
@@ -77,8 +91,9 @@ export async function createDomainRenewalInvoice(params: {
   const ins: any = await executeDb(
     `INSERT INTO domain_renewals
       (domain_id, domain_name, client_name, client_email, previous_expiry_date, new_expiry_date,
-       duration_years, base_amount, tax_amount, total_amount, invoice_number, payment_status, renewal_status, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending', ?)`,
+       duration_years, renewal_scope, hosting_plan_name, base_amount, tax_amount, total_amount,
+       invoice_number, payment_status, renewal_status, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending', ?)`,
     [
       dom.id,
       dom.domain_name,
@@ -87,6 +102,8 @@ export async function createDomainRenewalInvoice(params: {
       previousExpiryDate,
       newExpiryDate,
       duration,
+      scope,
+      scope === "domain" ? null : planName,
       baseAmount,
       taxAmount,
       totalAmount,
@@ -104,6 +121,8 @@ export async function createDomainRenewalInvoice(params: {
     previousExpiryDate,
     newExpiryDate,
     durationYears: duration,
+    renewalScope: scope,
+    hostingPlanName: scope === "domain" ? null : planName,
     baseAmount,
     taxAmount,
     totalAmount,

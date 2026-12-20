@@ -25,6 +25,13 @@ export async function ensureDomainRenewalTables(): Promise<void> {
     } catch {}
   }
 
+  // Ensure status ENUM supports 'inactive' in addition to existing values
+  try {
+    await executeDb(
+      `ALTER TABLE domains_quotations MODIFY COLUMN status ENUM('active','inactive','expiring_soon','expired','quoted') NOT NULL DEFAULT 'active'`
+    );
+  } catch {}
+
   await executeDb(`
     CREATE TABLE IF NOT EXISTS domain_renewals (
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -35,6 +42,8 @@ export async function ensureDomainRenewalTables(): Promise<void> {
       previous_expiry_date DATE NOT NULL,
       new_expiry_date DATE NOT NULL,
       duration_years TINYINT NOT NULL DEFAULT 1,
+      renewal_scope ENUM('domain','hosting','both') NOT NULL DEFAULT 'domain',
+      hosting_plan_name VARCHAR(200) NULL,
       base_amount DECIMAL(12,2) NOT NULL,
       tax_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
       total_amount DECIMAL(12,2) NOT NULL,
@@ -91,6 +100,19 @@ export async function ensureDomainRenewalTables(): Promise<void> {
       INDEX idx_dre_domain (domain_id, sent_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+
+  const drExtraCols: Array<{ name: string; ddl: string }> = [
+    { name: "renewal_scope", ddl: "ENUM('domain','hosting','both') NOT NULL DEFAULT 'domain'" },
+    { name: "hosting_plan_name", ddl: "VARCHAR(200) NULL" },
+  ];
+  for (const col of drExtraCols) {
+    try {
+      const ex: any[] = await queryDb(`SHOW COLUMNS FROM domain_renewals LIKE ?`, [col.name]);
+      if (ex.length === 0) {
+        await executeDb(`ALTER TABLE domain_renewals ADD COLUMN ${col.name} ${col.ddl}`);
+      }
+    } catch {}
+  }
 
   ensured = true;
 }

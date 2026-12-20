@@ -24,6 +24,10 @@ export default function DomainRenewalPage() {
   const [loading, setLoading] = useState(true);
   const [domain, setDomain] = useState<any>(null);
   const [renewals, setRenewals] = useState<any[]>([]);
+  const [hostingPlans, setHostingPlans] = useState<any[]>([]);
+  const [renewalScope, setRenewalScope] = useState<"domain" | "hosting" | "both">("both");
+  const [selectedPlanName, setSelectedPlanName] = useState("");
+  const [selectedPlanPrice, setSelectedPlanPrice] = useState<number>(14999);
   const [durationYears, setDurationYears] = useState<1 | 2>(1);
   const [activeRenewal, setActiveRenewal] = useState<any>(null);
   const [busy, setBusy] = useState(false);
@@ -47,6 +51,15 @@ export default function DomainRenewalPage() {
       if (d.success) {
         setDomain(d.domain);
         setRenewals(d.renewals || []);
+        setHostingPlans(d.hostingPlans || []);
+        if (d.domain) {
+          setSelectedPlanName(d.domain.hosting_plan_name || "Standard Plan (Cloud Hosting)");
+          setSelectedPlanPrice(Number(d.domain.hosting_plan_price || 14999));
+          const dt = String(d.domain.domain_type || "").toLowerCase();
+          if (dt.includes("only domain")) setRenewalScope("domain");
+          else if (dt.includes("only hosting")) setRenewalScope("hosting");
+          else setRenewalScope("both");
+        }
         const latestPending = (d.renewals || []).find((x: any) => x.payment_status === "pending");
         const latestPaid = (d.renewals || []).find((x: any) => x.payment_status === "paid");
         setActiveRenewal(latestPending || latestPaid || null);
@@ -60,7 +73,14 @@ export default function DomainRenewalPage() {
     loadData();
   }, [domainId]);
 
-  const unitPrice = Number(domain?.renewal_price || 3500);
+  const domainUnitPrice = Number(domain?.renewal_price || 3500);
+  const hostingUnitPrice = Number(selectedPlanPrice || domain?.hosting_plan_price || 14999);
+  const unitPrice =
+    renewalScope === "domain"
+      ? domainUnitPrice
+      : renewalScope === "hosting"
+      ? hostingUnitPrice
+      : domainUnitPrice + hostingUnitPrice;
   const taxPct = Number(domain?.tax_percent ?? 18);
   const baseAmt = Number((unitPrice * durationYears).toFixed(2));
   const taxAmt = Number(((baseAmt * taxPct) / 100).toFixed(2));
@@ -77,6 +97,9 @@ export default function DomainRenewalPage() {
           action: "create_renewal",
           domainId,
           durationYears,
+          renewalScope,
+          hostingPlanName: selectedPlanName,
+          hostingPlanPrice: hostingUnitPrice,
           actorName: domain?.client_name || "Client",
         }),
       });
@@ -251,11 +274,71 @@ export default function DomainRenewalPage() {
             </div>
           </div>
 
-          {/* Duration Selector & Invoice Generator */}
+          {/* Duration & Hosting/Domain Plan Selector & Invoice Generator */}
           <div className="p-5 rounded-2xl bg-indigo-50/50 border border-indigo-200/80 space-y-4 print:hidden">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-900">
-              Select Renewal Duration
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+                Select Hosting &amp; Domain Plans + Renewal Duration
+              </div>
+              <div className="inline-flex rounded-xl bg-white p-1 border border-indigo-200 text-[11px] font-bold">
+                {(
+                  [
+                    { id: "domain", label: "Domain Only" },
+                    { id: "hosting", label: "Hosting Plan Only" },
+                    { id: "both", label: "Domain + Hosting Plan" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setRenewalScope(opt.id)}
+                    className={`px-3 py-1 rounded-lg cursor-pointer ${
+                      renewalScope === opt.id ? "bg-indigo-600 text-white" : "text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
+
+            {renewalScope !== "domain" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Hosting &amp; Domain Plan</label>
+                  <select
+                    value={selectedPlanName}
+                    onChange={(e) => {
+                      const name = e.target.value;
+                      setSelectedPlanName(name);
+                      const found = hostingPlans.find((hp) => hp.name === name);
+                      if (found) setSelectedPlanPrice(Number(found.price_annual || 14999));
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
+                  >
+                    {domain?.hosting_plan_name && !hostingPlans.some((hp) => hp.name === domain.hosting_plan_name) && (
+                      <option value={domain.hosting_plan_name}>
+                        {domain.hosting_plan_name} (₹{Number(domain.hosting_plan_price || 14999).toLocaleString("en-IN")}/yr)
+                      </option>
+                    )}
+                    {hostingPlans.map((hp) => (
+                      <option key={hp.id} value={hp.name}>
+                        {hp.name} (₹{Number(hp.price_annual || 14999).toLocaleString("en-IN")}/yr)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="p-3 rounded-xl bg-white border border-slate-200 flex flex-col justify-center">
+                  <div className="text-[11px] text-slate-500">Annual Price Breakdown</div>
+                  <div className="font-bold text-slate-900 mt-0.5">
+                    {renewalScope === "both"
+                      ? `Domain ₹${domainUnitPrice.toLocaleString("en-IN")} + Hosting ₹${hostingUnitPrice.toLocaleString("en-IN")} = ₹${unitPrice.toLocaleString("en-IN")}/yr`
+                      : `Hosting Plan ₹${hostingUnitPrice.toLocaleString("en-IN")}/yr`}
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[1, 2].map((yr) => (
                 <button

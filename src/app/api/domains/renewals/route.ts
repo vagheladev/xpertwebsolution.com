@@ -51,11 +51,18 @@ export async function GET(req: NextRequest) {
         `SELECT * FROM domain_reminder_emails WHERE domain_id = ? ORDER BY sent_at DESC, id DESC LIMIT 50`,
         [domainId]
       );
+      let hostingPlans: any[] = [];
+      try {
+        hostingPlans = await queryDb(
+          `SELECT id, plan_id, name, price_annual FROM hosting_plans WHERE is_active = 1 ORDER BY display_order ASC, id ASC`
+        );
+      } catch {}
       return NextResponse.json({
         success: true,
         domain: dRows[0],
         renewals,
         emailHistory,
+        hostingPlans,
       });
     }
 
@@ -124,6 +131,9 @@ export async function POST(req: NextRequest) {
       const res = await createDomainRenewalInvoice({
         domainId: Number(body.domainId),
         durationYears: Number(body.durationYears) === 2 ? 2 : 1,
+        renewalScope: body.renewalScope,
+        hostingPlanName: body.hostingPlanName,
+        hostingPlanPrice: body.hostingPlanPrice !== undefined ? Number(body.hostingPlanPrice) : undefined,
         createdBy: actorName || "Client / Admin",
       });
       return NextResponse.json(res);
