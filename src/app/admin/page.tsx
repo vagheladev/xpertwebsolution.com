@@ -102,6 +102,7 @@ import { BackupRestoreView } from "@/components/admin/BackupRestoreView";
 import { TaskCommentBoxModal } from "@/components/admin/TaskCommentBoxModal";
 import { SiteMonitorCommandCenter } from "@/components/admin/SiteMonitorCommandCenter";
 import { DomainManagementPanel } from "@/components/admin/DomainManagementPanel";
+import { BackupsFolderView } from "@/components/admin/BackupsFolderView";
 
 type TabType =
   | "overview"
@@ -133,6 +134,7 @@ type TabType =
   | "menu_manager"
   | "front_effect"
   | "backup_restore"
+  | "backups_folder"
   | "settings";
 
 export interface MobileContactItem {
@@ -3205,6 +3207,7 @@ export default function AdminDashboardPage() {
       items: [
         { id: "settings", label: "System Settings & Config", icon: Settings, badge: "⚙" },
         { id: "backup_restore", label: "Backup & Restore", icon: Database, badge: "12AM" },
+        { id: "backups_folder", label: "Backups", icon: Database, badge: "2FA" },
         { id: "menu_manager", label: "Menu & Submenu Manager", icon: Menu, badge: "AI SEO" },
         { id: "front_effect", label: "Front Effect", icon: Sparkles, badge: "ON/OFF" },
         { id: "users", label: "User Roles & Permissions", icon: ShieldCheck, badge: usersList.length },
@@ -3225,7 +3228,7 @@ export default function AdminDashboardPage() {
     parsedUserModules.length > 0;
 
   const canAccessModule = (moduleId: string): boolean => {
-    if (moduleId === "backup_restore") return isFullAdmin;
+    if (moduleId === "backup_restore" || moduleId === "backups_folder") return isFullAdmin;
     if (isFullAdmin) return true;
     if (parsedUserModules.length > 0) return parsedUserModules.includes(moduleId);
     return ["tasks", "daily_updates", "projects"].includes(moduleId);
@@ -6861,6 +6864,14 @@ export default function AdminDashboardPage() {
               teamMembers={teamMembersList.length > 0 ? teamMembersList : teamMembers}
               actorId={currentUser?.id}
               actorName={currentUser?.name || "Admin"}
+            />
+          )}
+
+          {/* ================= TAB: BACKUPS FOLDER (UNDER SETTINGS, 2FA PROTECTED) ================= */}
+          {activeTab === "backups_folder" && isFullAdmin && (
+            <BackupsFolderView
+              actorId={currentUser?.id}
+              onNotify={(msg) => notify(msg)}
             />
           )}
 
