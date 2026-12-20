@@ -107,7 +107,7 @@ export async function GET(request: NextRequest) {
       </tr>
       <tr>
         <td class="label">Sender Account:</td>
-        <td class="value">${result.details?.user || "supioffical1109@gmail.com"}</td>
+        <td class="value">${result.details?.user || "xpertwebsolution@gmail.com"}</td>
       </tr>
       <tr>
         <td class="label">Test Recipient:</td>
@@ -137,7 +137,7 @@ export async function GET(request: NextRequest) {
         </p>
         <ol class="action-steps">
           <li>Open Google Security: <strong><a href="https://myaccount.google.com/apppasswords" target="_blank" style="color: #60a5fa; text-decoration: underline;">myaccount.google.com/apppasswords</a></strong></li>
-          <li>Log in with <strong>supioffical1109@gmail.com</strong></li>
+          <li>Log in with <strong>xpertwebsolution@gmail.com</strong></li>
           <li>Under <strong>App name</strong>, type <strong>XpertWebSolution</strong> and click <strong>Create</strong></li>
           <li>Google will display a <strong>16-character code</strong> (e.g., <code>abcd efgh ijkl mnop</code>). Copy it!</li>
           <li>Go to the <a href="/admin" style="color: #60a5fa; text-decoration: underline;">Admin Settings Console</a>, paste the 16 characters into <strong>Google App Password</strong>, and click <strong>Save</strong>.</li>

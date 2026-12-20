@@ -344,9 +344,9 @@ export default function AdminDashboardPage() {
 
   const [gmailSmtpHost, setGmailSmtpHost] = useState("smtp.gmail.com");
   const [gmailSmtpPort, setGmailSmtpPort] = useState("465");
-  const [gmailSmtpUser, setGmailSmtpUser] = useState("supioffical1109@gmail.com");
+  const [gmailSmtpUser, setGmailSmtpUser] = useState("xpertwebsolution@gmail.com");
   const [gmailSmtpPass, setGmailSmtpPass] = useState("XpertWebSolution1@");
-  const [gmailSmtpFromEmail, setGmailSmtpFromEmail] = useState("supioffical1109@gmail.com");
+  const [gmailSmtpFromEmail, setGmailSmtpFromEmail] = useState("xpertwebsolution@gmail.com");
 
   const [bccEmail, setBccEmail] = useState("");
   const [inquiryRecipientEmail, setInquiryRecipientEmail] = useState("");
@@ -7821,7 +7821,7 @@ export default function AdminDashboardPage() {
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-red-100 text-red-800 font-semibold">Google Auth</span>
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono mt-0.5">smtp.gmail.com:465 (SSL)</div>
-                        <div className="text-[11px] text-slate-600 mt-1">Sender: supioffical1109@gmail.com</div>
+                        <div className="text-[11px] text-slate-600 mt-1">Sender: xpertwebsolution@gmail.com</div>
                       </div>
                     </button>
                   </div>
@@ -7960,7 +7960,7 @@ export default function AdminDashboardPage() {
                         <span>Google 2-Step Verification & App Password Requirement</span>
                       </div>
                       <p className="text-[11px] text-amber-700">
-                        If 2FA is active on <span className="font-mono font-bold">supioffical1109@gmail.com</span>, Google will reject standard account passwords with error <span className="font-mono font-bold">534-5.7.9 Application-specific password required</span>. Generate a 16-character App Password at{" "}
+                        If 2FA is active on <span className="font-mono font-bold">xpertwebsolution@gmail.com</span>, Google will reject standard account passwords with error <span className="font-mono font-bold">534-5.7.9 Application-specific password required</span>. Generate a 16-character App Password at{" "}
                         <a
                           href="https://myaccount.google.com/apppasswords"
                           target="_blank"
@@ -8011,7 +8011,7 @@ export default function AdminDashboardPage() {
                           value={gmailSmtpUser}
                           onChange={(e) => setGmailSmtpUser(e.target.value)}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-red-500 bg-white"
-                          placeholder="supioffical1109@gmail.com"
+                          placeholder="xpertwebsolution@gmail.com"
                         />
                       </div>
                       <div className="sm:col-span-2">

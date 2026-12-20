@@ -212,9 +212,9 @@ export async function getSmtpConfig(forcedProvider?: "server" | "gmail"): Promis
     gmail: {
       host: "smtp.gmail.com",
       port: 465,
-      user: "supioffical1109@gmail.com",
+      user: "xpertwebsolution@gmail.com",
       pass: "XpertWebSolution1@",
-      fromEmail: "supioffical1109@gmail.com",
+      fromEmail: "xpertwebsolution@gmail.com",
     },
   };
 
@@ -853,7 +853,7 @@ export async function sendTestSmtpEmail(testRecipient?: string, provider?: "serv
   } catch (err: any) {
     let hint = "";
     if (targetProvider === "gmail" && (err.message?.includes("Application-specific password") || err.code === "EAUTH")) {
-      hint = "Google 2-Step Verification is active on supioffical1109@gmail.com. Google requires a 16-character App Password (generate at https://myaccount.google.com/apppasswords).";
+      hint = "Google 2-Step Verification is active on xpertwebsolution@gmail.com. Google requires a 16-character App Password (generate at https://myaccount.google.com/apppasswords).";
     }
 
     return {
