@@ -33,7 +33,7 @@ export async function sendLeadAcknowledgmentEmail({
   <title>${subject}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0B1120; margin: 0; padding: 24px; color: #E2E8F0; }
-    .container { max-width: 650px; margin: 0 auto; background: #0F172A; border-radius: 16px; overflow: hidden; border: 1px solid #1E293B; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .container { max-width: 650px; margin: 0; background: #0F172A; border-radius: 16px; overflow: hidden; border: 1px solid #1E293B; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
     .header { background: linear-gradient(135deg, #090E1A 0%, #1E3A8A 50%, #4F46E5 100%); padding: 36px 32px; color: #FFFFFF; }
     .badge { background: #2563EB; color: #FFFFFF; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; display: inline-block; }
     .title { font-size: 24px; font-weight: 800; margin: 16px 0 6px 0; color: #FFFFFF; }
@@ -142,7 +142,7 @@ export async function sendLeadAcknowledgmentEmail({
 <!DOCTYPE html>
 <html>
 <body style="font-family: sans-serif; background: #f8fafc; padding: 20px; color: #0f172a;">
-  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+  <div style="max-width: 600px; margin: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
     <h2 style="margin-top: 0; color: #1e3a8a;">New Qualified CRM Lead Ingested</h2>
     <p><strong>Lead Ref:</strong> ${lead.lead_number}</p>
     <p><strong>Name:</strong> ${lead.name} (${lead.company || "N/A"})</p>

@@ -21,7 +21,7 @@ function wrapHrEmailHtml(params: {
 <html>
 <head><meta charset="utf-8"><title>${params.heading}</title></head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background:#f8fafc; margin:0; padding:24px; color:#1e293b;">
-  <div style="max-width:640px; margin:0 auto; background:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,0.06); border:1px solid #cbd5e1;">
+  <div style="max-width:640px; margin:0; background:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,0.06); border:1px solid #cbd5e1;">
     <div style="background:#ffffff; border-top:4px solid #1d4ed8; border-bottom:1px solid #e2e8f0; padding:24px 32px; color:#0f172a;">
       <div style="margin-bottom:12px;">
         <img src="https://www.xpertwebsolution.com/logo.png" alt="Xpert Web Solution" style="height:30px; width:auto; display:block;" />

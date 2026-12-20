@@ -215,7 +215,7 @@ export async function POST(req: NextRequest) {
       <!DOCTYPE html>
       <html>
         <body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
-          <div style="max-width:860px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+          <div style="max-width:860px;margin:0;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
             <div style="padding:24px 28px;border-bottom:2px solid #0f172a;background:#ffffff;">
               <table style="width:100%;border-collapse:collapse;">
                 <tr>

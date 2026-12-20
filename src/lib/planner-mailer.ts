@@ -78,7 +78,7 @@ export async function sendTaskClearedMotivationalEmail(params: {
 <html>
 <head><meta charset="utf-8"><title>${subject}</title></head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; padding: 24px; color: #0f172a;">
-  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.06);">
+  <div style="max-width: 600px; margin: 0; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.06);">
     <div style="background: linear-gradient(135deg, #059669 0%, #0284c7 100%); padding: 24px 28px; color: #ffffff;">
       <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.9;">
         XPERT WEB SOLUTION &bull; FOUNDER EXECUTION ENGINE
@@ -172,7 +172,7 @@ export async function sendEveningAiReviewEmail(params: {
   const html = `
 <!DOCTYPE html>
 <html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f1f5f9;padding:24px;color:#0f172a;">
-  <div style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+  <div style="max-width:640px;margin:0;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
     <div style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);padding:24px 28px;color:#ffffff;">
       <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;opacity:0.85;">9:00 PM IST &bull; END-OF-DAY AI AUDIT</div>
       <h1 style="margin:6px 0 0;font-size:21px;">Daily Routine, Cashflow & Growth Review (${params.date})</h1>
@@ -276,7 +276,7 @@ export async function sendMorningActionPlanEmail(params: {
   const html = `
 <!DOCTYPE html>
 <html><body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f1f5f9;padding:24px;color:#0f172a;">
-  <div style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
+  <div style="max-width:640px;margin:0;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
     <div style="background:linear-gradient(135deg,#0284c7 0%,#059669 100%);padding:24px 28px;color:#ffffff;">
       <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;opacity:0.9;">8:00 AM IST &bull; MORNING EXECUTION BRIEF</div>
       <h1 style="margin:6px 0 0;font-size:21px;">Good Morning, Devsinh! Today's Game Plan (${params.date})</h1>

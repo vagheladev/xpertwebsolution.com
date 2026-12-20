@@ -42,7 +42,7 @@ export async function GET(request: Request) {
   </style>
 </head>
 <body>
-  <div style="max-width: 650px; margin: 0 auto;">
+  <div style="max-width: 650px; margin: 0;">
     <div style="background: linear-gradient(135deg, #1e3a8a 0%, #4338ca 100%); padding: 24px; border-radius: 12px; margin-bottom: 20px;">
       <h2 style="margin: 0; color: #ffffff;">XWS CRM Alert &amp; Follow-Up Dispatcher</h2>
       <p style="margin: 4px 0 0; color: #bfdbfe; font-size: 13px;">Automated SLA compliance alert for Lead Architect Devsinh Vaghela.</p>

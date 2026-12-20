@@ -34,7 +34,7 @@ function buildWordDocHtml(s: any): string {
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head><meta charset="utf-8"><title>Pay Slip - ${s.employee_name}</title></head>
 <body style="background:#ffffff; color:#0f172a; font-family:Arial, Helvetica, sans-serif; font-size:12px; margin:20px;">
-  <div style="max-width:820px; margin:0 auto; background:#ffffff; border:1.5px solid #334155; padding:16px;">
+  <div style="max-width:820px; margin:0; background:#ffffff; border:1.5px solid #334155; padding:16px;">
     <div style="text-align:center; margin-bottom:10px;">
       <img src="https://www.xpertwebsolution.com/logo.png" alt="Xpert Web Solution" style="height:42px; margin-bottom:6px;" />
       <div style="font-size:16px; font-weight:800; color:#0f172a;">XPERT WEB SOLUTION</div>
@@ -504,7 +504,7 @@ export async function POST(request: NextRequest) {
       });
 
       const html = `
-        <div style="font-family:Arial,sans-serif; max-width:620px; margin:0 auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; overflow:hidden;">
+        <div style="font-family:Arial,sans-serif; max-width:620px; margin:0; background:#ffffff; border:1px solid #cbd5e1; border-radius:14px; overflow:hidden;">
           <div style="background:#ffffff; border-top:4px solid #1d4ed8; border-bottom:1px solid #e2e8f0; padding:22px 28px; color:#0f172a;">
             <img src="https://www.xpertwebsolution.com/logo.png" alt="Xpert Web Solution" style="height:32px; display:block; margin-bottom:10px;" />
             <h2 style="margin:0; font-size:19px; color:#1d4ed8;">Monthly Salary Slip — ${s.salary_month}</h2>

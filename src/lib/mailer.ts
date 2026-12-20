@@ -24,8 +24,8 @@ export function buildBrandedEmailTemplate(params: {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${params.title}</title>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #ffffff; margin: 0; padding: 20px 0; color: #0f172a;">
-  <table role="presentation" width="90%" cellspacing="0" cellpadding="0" style="width: 90%; max-width: 1100px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1;">
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #ffffff; margin: 0; padding: 20px; color: #0f172a; text-align: left;">
+  <table role="presentation" align="left" width="90%" cellspacing="0" cellpadding="0" style="width: 90%; max-width: 1100px; margin: 0; background-color: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #cbd5e1;">
     <!-- CLEAN WHITE LETTERHEAD HEADER: LEFT = ADDRESS/CONTACT, RIGHT = LOGO + NAME + SLOGAN -->
     <tr>
       <td style="background-color: #ffffff; padding: 24px 32px 16px 32px; color: #0f172a;">
@@ -465,7 +465,7 @@ export async function sendContactInquiryEmail(params: ContactInquiryParams) {
   <title>${subject}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 24px; color: #1e293b; }
-    .container { max-width: 650px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
+    .container { max-width: 650px; margin: 0; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }
     .header { background: linear-gradient(135deg, #090e1a 0%, #1e3a8a 100%); padding: 32px; color: #ffffff; }
     .brand-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: #ffffff; margin-bottom: 8px; }
     .badge { background: #2563eb; color: #ffffff; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; display: inline-block; }
@@ -635,7 +635,7 @@ export async function sendDomainQuotationEmail(params: DomainQuotationEmailParam
   <title>${subject}</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b1120; margin: 0; padding: 24px; color: #e2e8f0; }
-    .container { max-width: 680px; margin: 0 auto; background: #0f172a; border-radius: 20px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .container { max-width: 680px; margin: 0; background: #0f172a; border-radius: 20px; overflow: hidden; border: 1px solid #1e293b; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
     .header { background: linear-gradient(135deg, #1e3a8a 0%, #0284c7 100%); padding: 36px 32px; color: #ffffff; }
     .title { font-size: 24px; font-weight: 800; margin: 8px 0 0 0; }
     .badge { background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; display: inline-block; }
@@ -1494,7 +1494,7 @@ export async function sendCandidateOnboardEmail(params: {
   <title>${subject}</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 24px; color: #1e293b;">
-  <div style="max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;">
+  <div style="max-width: 620px; margin: 0; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border: 1px solid #e2e8f0;">
     <div style="background: linear-gradient(135deg, #022c22 0%, #065f46 100%); padding: 32px; color: #ffffff; text-align: center;">
       <div style="display: inline-block; background: #ffffff; padding: 6px 14px; border-radius: 12px; margin-bottom: 12px;">
         <img src="https://www.xpertwebsolution.com/logo.png" alt="Xpert Web Solution" style="height: 32px; width: auto; display: block;" />

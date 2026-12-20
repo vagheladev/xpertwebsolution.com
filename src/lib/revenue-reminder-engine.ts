@@ -186,7 +186,7 @@ async function dispatchRenewalNoticeEmail(
   <title>${urgencyBadge}</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #0f172a;">
-  <div style="max-width: 640px; margin: 0 auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
+  <div style="max-width: 640px; margin: 0; background-color: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
     
     <div style="background: linear-gradient(135deg, #0B132B 0%, #1C2541 100%); padding: 28px; color: #ffffff;">
       <h1 style="margin: 0; font-size: 22px; font-weight: 800; color: #38bdf8;">XPERT WEB SOLUTION</h1>

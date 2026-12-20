@@ -142,7 +142,7 @@ export async function POST(request: NextRequest) {
 <html>
 <head><meta charset="utf-8"><title>Project Proposal & Inquiry Received</title></head>
 <body style="font-family:Arial,Helvetica,sans-serif; background:#f8fafc; margin:0; padding:24px; color:#0f172a;">
-  <div style="max-width:640px; margin:0 auto; background:#ffffff; border:1px solid #cbd5e1; border-radius:16px; overflow:hidden;">
+  <div style="max-width:640px; margin:0; background:#ffffff; border:1px solid #cbd5e1; border-radius:16px; overflow:hidden;">
     <div style="background:#ffffff; border-top:4px solid #1d4ed8; border-bottom:1px solid #e2e8f0; padding:22px 28px;">
       <img src="https://www.xpertwebsolution.com/logo.png" alt="Xpert Web Solution" style="height:30px; display:block; margin-bottom:10px;" />
       <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#1d4ed8;">Project Engagement Registered (#${projectId})</div>
