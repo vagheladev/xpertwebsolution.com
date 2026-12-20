@@ -47,6 +47,17 @@ export const CRON_REGISTRY: CronJobDefinition[] = [
     emailModuleKey: "system",
   },
   {
+    key: "domain_expiry_reminders",
+    name: "Daily Domain Expiry Email Reminders",
+    description: "Checks active domains (7d, 2d, 1d, on-expiry) and emails Renew Now notices",
+    frequency: "daily",
+    defaultEnabled: true,
+    defaultTime: "08:30",
+    endpoint: "/api/domains/reminders/cron",
+    method: "POST",
+    emailModuleKey: "reminder",
+  },
+  {
     key: "task_reminder",
     name: "Daily Pending Task Reminder",
     description: "Emails pending tasks & deadlines to assigned team members",

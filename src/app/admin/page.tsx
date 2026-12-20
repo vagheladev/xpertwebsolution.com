@@ -101,6 +101,7 @@ import {
 import { BackupRestoreView } from "@/components/admin/BackupRestoreView";
 import { TaskCommentBoxModal } from "@/components/admin/TaskCommentBoxModal";
 import { SiteMonitorCommandCenter } from "@/components/admin/SiteMonitorCommandCenter";
+import { DomainManagementPanel } from "@/components/admin/DomainManagementPanel";
 
 type TabType =
   | "overview"
@@ -6168,92 +6169,16 @@ export default function AdminDashboardPage() {
 
           {/* ================= TAB 10: DOMAINS & CLIENT QUOTATIONS ================= */}
           {activeTab === "domains" && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-bold text-black">Domain Management & Quotation Generator</h3>
-                  <p className="text-xs text-slate-400">
-                    Track registration & expiry dates (1, 2, 3+ years), and generate client-ready quotations with company logo.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setDomainModal(true)}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-black text-xs font-bold"
-                >
-                  + Add Domain & Quote
-                </button>
-              </div>
-
-              <div className="rounded-3xl bg-slate-900/60 border border-slate-800 p-6 shadow-xl">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-800 text-slate-400 font-mono">
-                        <th className="pb-3">Domain Name</th>
-                        <th className="pb-3">Client Details</th>
-                        <th className="pb-3">Selected Hosting Plan</th>
-                        <th className="pb-3">Registered</th>
-                        <th className="pb-3">Duration</th>
-                        <th className="pb-3">Expiry Date</th>
-                        <th className="pb-3">Quote #</th>
-                        <th className="pb-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/60">
-                      {domains.map((dom) => (
-                        <tr key={dom.id} className="hover:bg-slate-800/30">
-                          <td className="py-3.5 font-bold text-black flex items-center gap-2">
-                            <Globe className="w-3.5 h-3.5 text-blue-400" />
-                            <span>{dom.domain_name}</span>
-                          </td>
-                          <td className="py-3.5 text-slate-300">
-                            {dom.client_name} <br />
-                            <span className="text-[10px] text-slate-500 font-mono">{dom.client_email}</span>
-                          </td>
-                          {/* Selected Hosting Plan Column */}
-                          <td className="py-3.5 text-slate-200">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-950/80 border border-blue-800/80 text-blue-300 font-semibold text-[11px]">
-                              <Server className="w-3 h-3 text-blue-400" />
-                              <span>{dom.hosting_plan_name || "Standard Plan (Cloud Hosting)"}</span>
-                            </span>
-                            <div className="text-[10px] text-emerald-400 font-mono mt-1">
-                              ₹{Number(dom.hosting_plan_price || 14999).toLocaleString()}/yr
-                            </div>
-                          </td>
-                          <td className="py-3.5 font-mono text-slate-400">
-                            {new Date(dom.register_date).toLocaleDateString()}
-                          </td>
-                          <td className="py-3.5 font-mono text-indigo-400 font-bold">
-                            {dom.duration_years} Year(s)
-                          </td>
-                          <td className="py-3.5 font-mono text-amber-400 font-semibold">
-                            {new Date(dom.expiry_date).toLocaleDateString()}
-                          </td>
-                          <td className="py-3.5 font-mono text-slate-300">
-                            {dom.quotation_number || "Q-XWS-101"}
-                          </td>
-                          <td className="py-3.5 text-right space-x-2">
-                            <button
-                              onClick={() => setViewQuotation(dom)}
-                              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-black text-xs font-semibold transition-all inline-flex items-center gap-1"
-                            >
-                              <FileText className="w-3 h-3" />
-                              <span>View Quotation</span>
-                            </button>
-                            <button
-                              onClick={() => handleDeleteRecord("domains_quotations", dom.id)}
-                              className="text-rose-400 hover:text-rose-300 p-1"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <DomainManagementPanel
+              domains={domains}
+              actorId={currentUser?.id}
+              actorName={currentUser?.name || "Admin"}
+              onOpenAddDomain={() => setDomainModal(true)}
+              onViewQuotation={(dom) => setViewQuotation(dom)}
+              onDeleteDomain={(id) => handleDeleteRecord("domains_quotations", id)}
+              onRefreshDomains={fetchData}
+              onNotify={(msg) => notify(msg)}
+            />
           )}
 
           {/* ================= TAB: HOSTING & DOMAIN PLANS BACKEND MANAGER ================= */}
