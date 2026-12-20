@@ -101,6 +101,12 @@ export async function register() {
         method: "GET",
         cache: "no-store",
       }).catch(() => {});
+
+      // Controlled Site Monitor Email Queue dispatcher (respects randomized windows & Gmail limits)
+      await fetch(`http://127.0.0.1:${port}/api/site-monitor/queue`, {
+        method: "GET",
+        cache: "no-store",
+      }).catch(() => {});
     } catch (err) {
       console.warn("[Scheduler] Tick error:", err);
     }

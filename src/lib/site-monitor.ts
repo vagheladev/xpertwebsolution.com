@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import fs from "fs";
 import path from "path";
+import tls from "tls";
 import { exec } from "child_process";
 import { promisify } from "util";
 import { executeDb, queryDb, logAudit } from "@/lib/db";
@@ -119,6 +120,61 @@ export async function ensureSiteMonitorTables() {
       repair_succeeded TINYINT(1) DEFAULT 0,
       summary_json LONGTEXT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
+
+  const extraWebsiteCols: Array<{ name: string; ddl: string }> = [
+    { name: "report_frequency", ddl: "ENUM('daily','weekly','monthly') NOT NULL DEFAULT 'daily'" },
+    { name: "report_weekday", ddl: "TINYINT NOT NULL DEFAULT 1" },
+    { name: "report_month_day", ddl: "TINYINT NOT NULL DEFAULT 1" },
+    { name: "report_send_time", ddl: "VARCHAR(5) NOT NULL DEFAULT '23:15'" },
+    { name: "report_window_minutes", ddl: "INT NOT NULL DEFAULT 45" },
+    { name: "timezone", ddl: "VARCHAR(64) NOT NULL DEFAULT 'Asia/Kolkata'" },
+    { name: "ssl_expiry_date", ddl: "DATETIME NULL" },
+    { name: "ssl_days_remaining", ddl: "INT NULL" },
+    { name: "domain_expiry_date", ddl: "DATETIME NULL" },
+    { name: "domain_days_remaining", ddl: "INT NULL" },
+    { name: "last_http_status", ddl: "INT NULL" },
+    { name: "last_response_ms", ddl: "INT NULL" },
+    { name: "last_report_sent_at", ddl: "DATETIME NULL" },
+    { name: "next_scheduled_email_at", ddl: "DATETIME NULL" },
+    { name: "previous_scheduled_email_at", ddl: "DATETIME NULL" },
+  ];
+  for (const col of extraWebsiteCols) {
+    try {
+      const existing: any[] = await queryDb(`SHOW COLUMNS FROM monitored_websites LIKE ?`, [col.name]);
+      if (existing.length === 0) {
+        await executeDb(`ALTER TABLE monitored_websites ADD COLUMN ${col.name} ${col.ddl}`);
+      }
+    } catch {}
+  }
+
+  await executeDb(`
+    CREATE TABLE IF NOT EXISTS site_monitor_email_queue (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      site_id INT NOT NULL,
+      audit_report_id INT NULL,
+      recipient_email VARCHAR(255) NOT NULL,
+      report_frequency ENUM('daily','weekly','monthly') NOT NULL DEFAULT 'daily',
+      report_period_key VARCHAR(40) NOT NULL,
+      auto_flag TINYINT(1) NULL DEFAULT 1,
+      email_scheduled TINYINT(1) NOT NULL DEFAULT 1,
+      email_sent TINYINT(1) NOT NULL DEFAULT 0,
+      status ENUM('pending','sent','failed','cancelled','postponed') NOT NULL DEFAULT 'pending',
+      official_scheduled_at DATETIME NOT NULL,
+      randomized_send_at DATETIME NOT NULL,
+      previous_scheduled_at DATETIME NULL,
+      previous_sent_at DATETIME NULL,
+      actual_sent_at DATETIME NULL,
+      next_upcoming_at DATETIME NULL,
+      time_diff_seconds INT NULL,
+      retry_count INT NOT NULL DEFAULT 0,
+      error_message TEXT NULL,
+      is_manual_resend TINYINT(1) NOT NULL DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_auto_site_recip_period (site_id, recipient_email, report_period_key, auto_flag),
+      INDEX idx_queue_status_send (status, randomized_send_at),
+      INDEX idx_queue_site_created (site_id, created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
 
@@ -904,6 +960,287 @@ export function generatePerformancePdfBuffer(report: WebsiteAuditReport): Buffer
   }
 
   return Buffer.from(doc.output("arraybuffer"));
+}
+
+export async function checkSslAndDomainExpiry(baseUrl: string): Promise<{
+  sslExpiryDate: Date | null;
+  sslDaysRemaining: number | null;
+  domainExpiryDate: Date | null;
+  domainDaysRemaining: number | null;
+}> {
+  let sslExpiryDate: Date | null = null;
+  let sslDaysRemaining: number | null = null;
+  let domainExpiryDate: Date | null = null;
+  let domainDaysRemaining: number | null = null;
+
+  try {
+    const parsed = new URL(baseUrl);
+    const hostname = parsed.hostname;
+    if (parsed.protocol === "https:") {
+      sslExpiryDate = await new Promise<Date | null>((resolve) => {
+        const socket = tls.connect(
+          { host: hostname, port: Number(parsed.port || 443), servername: hostname, rejectUnauthorized: false },
+          () => {
+            try {
+              const cert = socket.getPeerCertificate();
+              socket.end();
+              if (cert?.valid_to) {
+                const d = new Date(cert.valid_to);
+                resolve(isNaN(d.getTime()) ? null : d);
+              } else {
+                resolve(null);
+              }
+            } catch {
+              socket.end();
+              resolve(null);
+            }
+          }
+        );
+        socket.setTimeout(4000, () => {
+          socket.destroy();
+          resolve(null);
+        });
+        socket.on("error", () => resolve(null));
+      });
+      if (sslExpiryDate) {
+        sslDaysRemaining = Math.ceil((sslExpiryDate.getTime() - Date.now()) / 86400000);
+      }
+    }
+
+    const parts = hostname.replace(/^www\./i, "").split(".");
+    const rootDomain = parts.length >= 2 ? parts.slice(-2).join(".") : hostname;
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 3500);
+      const rdapRes = await fetch(`https://rdap.org/domain/${encodeURIComponent(rootDomain)}`, {
+        signal: controller.signal,
+      });
+      clearTimeout(t);
+      if (rdapRes.ok) {
+        const rdap = await rdapRes.json();
+        const events: any[] = Array.isArray(rdap?.events) ? rdap.events : [];
+        const exp = events.find((e) => String(e.eventAction || "").toLowerCase().includes("expiration"));
+        if (exp?.eventDate) {
+          const d = new Date(exp.eventDate);
+          if (!isNaN(d.getTime())) {
+            domainExpiryDate = d;
+            domainDaysRemaining = Math.ceil((d.getTime() - Date.now()) / 86400000);
+          }
+        }
+      }
+    } catch {}
+  } catch {}
+
+  return { sslExpiryDate, sslDaysRemaining, domainExpiryDate, domainDaysRemaining };
+}
+
+export async function auditAndSaveWebsite(site: any): Promise<{
+  report: WebsiteAuditReport;
+  reportId: number;
+  sslDaysRemaining: number | null;
+  domainDaysRemaining: number | null;
+}> {
+  let report = await auditWebsite(site);
+
+  if (report.isOwnSite && report.failedPages > 0) {
+    const repair = await attemptOwnSiteAutoRepair();
+    if (repair.attempted) {
+      const recheck = await auditWebsite(site);
+      recheck.repairAttempted = true;
+      recheck.repairSucceeded = recheck.failedPages === 0;
+      recheck.repairNotes = repair.notes;
+      report = recheck;
+    } else {
+      report.repairNotes = repair.notes;
+    }
+  }
+
+  const expiry = await checkSslAndDomainExpiry(site.base_url);
+  const firstHttpStatus = report.pages[0]?.status || 0;
+
+  await executeDb(
+    `UPDATE monitored_websites
+     SET last_checked_at = NOW(),
+         last_status = ?,
+         last_health_score = ?,
+         last_http_status = ?,
+         last_response_ms = ?,
+         ssl_expiry_date = ?,
+         ssl_days_remaining = ?,
+         domain_expiry_date = ?,
+         domain_days_remaining = ?
+     WHERE id = ?`,
+    [
+      report.allOk ? "ALL_OK" : "NEEDS_ATTENTION",
+      report.overallHealthScore,
+      firstHttpStatus,
+      report.avgResponseMs,
+      expiry.sslExpiryDate,
+      expiry.sslDaysRemaining,
+      expiry.domainExpiryDate,
+      expiry.domainDaysRemaining,
+      site.id,
+    ]
+  );
+
+  const ins: any = await executeDb(
+    `INSERT INTO site_audit_reports (site_id, site_name, base_url, total_pages, passed_pages, failed_pages, overall_score, mobile_score, seo_score, performance_score, all_ok, repair_attempted, repair_succeeded, summary_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      site.id,
+      site.site_name,
+      site.base_url,
+      report.totalPages,
+      report.passedPages,
+      report.failedPages,
+      report.overallHealthScore,
+      report.mobileResponsiveScore,
+      report.seoScore,
+      report.performanceScore,
+      report.allOk ? 1 : 0,
+      report.repairAttempted ? 1 : 0,
+      report.repairSucceeded ? 1 : 0,
+      JSON.stringify(report),
+    ]
+  );
+
+  return {
+    report,
+    reportId: Number(ins.insertId),
+    sslDaysRemaining: expiry.sslDaysRemaining,
+    domainDaysRemaining: expiry.domainDaysRemaining,
+  };
+}
+
+export function buildSiteMonitorEmailPayload(report: WebsiteAuditReport) {
+  const healthPdf = generateAuditPdfBuffer(report);
+  const perfPdf = generatePerformancePdfBuffer(report);
+
+  const statusBadge = report.allOk ? "ALL OK" : "ACTION NEEDED";
+  const subject = report.allOk
+    ? `[All OK — No Suggestions] Daily Website & Performance Report: ${report.siteName}`
+    : `[Alert: ${report.failedPages} Issue(s)] Daily Website, SEO & Keyword Report: ${report.siteName}`;
+
+  const rowsHtml = report.pages
+    .map(
+      (p) => `
+      <tr>
+        <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-size: 12px;">${p.url}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; color: ${p.ok ? "#047857" : "#dc2626"};">${p.status || "ERR"} ${p.cssOk ? "" : "(CSS FAIL)"}</td>
+        <td style="padding: 8px; border-bottom: 1px solid #e2e8f0;">${p.mobileResponsiveScore}%</td>
+        <td style="padding: 8px; border-bottom: 1px solid #e2e8f0;">${p.seoScore}%</td>
+        <td style="padding: 8px; border-bottom: 1px solid #e2e8f0;">${p.responseTimeMs}ms</td>
+      </tr>`
+    )
+    .join("");
+
+  const kwRowsHtml = report.keywordAnalysis
+    .slice(0, 12)
+    .map(
+      (k) => `
+      <tr>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700;">${k.keyword}</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0;">${k.pagesCount}</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0;">${k.marketCompetition}</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; color: #1d4ed8; font-weight: 600;">${k.estimatedMarketRank}</td>
+        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-size: 11px;">${k.howToImprove}</td>
+      </tr>`
+    )
+    .join("");
+
+  const howToHtml =
+    report.howToSuggestions.length > 0
+      ? `<div style="margin-top: 16px;">
+            <div style="font-weight: 700; font-size: 13px; color: #0f172a; margin-bottom: 6px;">How To Fix &amp; Improve Performance:</div>
+            ${report.howToSuggestions
+              .map(
+                (h, idx) =>
+                  `<div style="margin-bottom: 8px; font-size: 12px; color: #334155;"><strong>${idx + 1}. [${h.impact}] ${h.issue}:</strong> ${h.howToDoIt}</div>`
+              )
+              .join("")}
+          </div>`
+      : "";
+
+  const bodyHtml = `
+      <p style="margin: 0 0 12px;">
+        Website, Mobile Responsive, SEO, Keyword Rank &amp; Performance Audit for <strong>${report.siteName}</strong> (<a href="${report.baseUrl}">${report.baseUrl}</a>).
+      </p>
+      <div style="padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; border: 1px solid ${report.allOk ? "#a7f3d0" : "#fecdd3"}; color: ${report.allOk ? "#065f46" : "#9f1239"}; font-weight: 700;">
+        ${
+          report.allOk
+            ? "ALL OK — All pages, CSS assets, mobile responsiveness, SEO, and performance checks passed. No suggestions needed."
+            : `Summary: ${report.passedPages}/${report.totalPages} pages OK | ${report.howToSuggestions.length} optimization recommendation(s) below & in attached PDFs.`
+        }
+      </div>
+      ${
+        report.repairAttempted
+          ? `<p style="font-size: 12px; color: #1d4ed8; font-weight: 700;">Auto-Repair Status: ${report.repairSucceeded ? "REPAIRED & VERIFIED WORKING" : "REPAIR FAILED"} — ${report.repairNotes}</p>`
+          : ""
+      }
+      <p style="font-size: 12px; color: #334155;">
+        <strong>Health:</strong> ${report.overallHealthScore}% &bull;
+        <strong>Mobile:</strong> ${report.mobileResponsiveScore}% &bull;
+        <strong>SEO:</strong> ${report.seoScore}% &bull;
+        <strong>Performance:</strong> ${report.performanceScore}/100 (${report.avgResponseMs}ms avg)
+      </p>
+      <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px;">
+        <thead>
+          <tr style="text-align: left; border-bottom: 1.5px solid #cbd5e1;">
+            <th style="padding: 8px;">Page URL</th>
+            <th style="padding: 8px;">HTTP / CSS</th>
+            <th style="padding: 8px;">Mobile</th>
+            <th style="padding: 8px;">SEO</th>
+            <th style="padding: 8px;">Speed</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      ${
+        kwRowsHtml
+          ? `<div style="margin-top: 20px; font-weight: 700; font-size: 13px; color: #0f172a;">Top Keywords &amp; Estimated Market Rank:</div>
+             <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px;">
+               <thead>
+                 <tr style="text-align: left; border-bottom: 1.5px solid #cbd5e1;">
+                   <th style="padding: 6px 8px;">Keyword</th>
+                   <th style="padding: 6px 8px;">Pages</th>
+                   <th style="padding: 6px 8px;">Competition</th>
+                   <th style="padding: 6px 8px;">Est. Rank</th>
+                   <th style="padding: 6px 8px;">Suggestion</th>
+                 </tr>
+               </thead>
+               <tbody>${kwRowsHtml}</tbody>
+             </table>`
+          : ""
+      }
+      ${howToHtml}
+      <p style="font-size: 12px; color: #475569; margin-top: 16px;">
+        Both detailed PDF reports (<strong>Health, SEO &amp; Keyword Market Analysis PDF</strong> and <strong>Performance Action Plan PDF</strong>) are attached.
+      </p>
+    `;
+
+  const html = buildBrandedEmailTemplate({
+    title: `Website, SEO & Keyword Report: ${report.siteName}`,
+    subtitle: `11:00 PM Automated Health, Responsive, Keyword & Performance Audit`,
+    badgeText: statusBadge,
+    bodyHtml,
+    ctaLabel: "Open Site Monitor in Admin",
+    ctaUrl: `${COMPANY_INFO.website}/admin`,
+  });
+
+  const attachments = [
+    {
+      filename: `${report.siteName.replace(/[^a-zA-Z0-9_-]/g, "_")}-Health-SEO-Keyword-Report.pdf`,
+      content: healthPdf,
+      contentType: "application/pdf",
+    },
+    {
+      filename: `${report.siteName.replace(/[^a-zA-Z0-9_-]/g, "_")}-Performance-Report.pdf`,
+      content: perfPdf,
+      contentType: "application/pdf",
+    },
+  ];
+
+  return { subject, html, attachments };
 }
 
 export async function runDailySiteMonitorJob(options?: {
