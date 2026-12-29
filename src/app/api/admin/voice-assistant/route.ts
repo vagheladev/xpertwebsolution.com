@@ -250,9 +250,31 @@ export async function GET(req: Request) {
         queryDb(`SELECT * FROM ai_assistant_settings LIMIT 1`),
         queryDb(`SELECT * FROM ai_data_retention_logs ORDER BY executed_at DESC LIMIT 20`),
       ]);
+      const raw = (settings as any[])[0] || null;
+      let safeSettings = raw;
+      if (raw) {
+        let cfg: any = {};
+        try {
+          if (raw.ai_provider_config_json) cfg = JSON.parse(raw.ai_provider_config_json);
+        } catch {
+          cfg = {};
+        }
+        const mask = (v: string) =>
+          v && v.length > 8 ? `${v.slice(0, 4)}••••${v.slice(-4)}` : v ? '••••' : '';
+        const { ai_provider_config_json: _omit, ...rest } = raw;
+        safeSettings = {
+          ...rest,
+          hasGeminiKey: Boolean(cfg.gemini_api_key || process.env.GEMINI_API_KEY),
+          geminiKeySource: cfg.gemini_api_key ? 'admin_ui' : process.env.GEMINI_API_KEY ? 'env' : 'none',
+          geminiKeyMasked: cfg.gemini_api_key ? mask(cfg.gemini_api_key) : process.env.GEMINI_API_KEY ? mask(process.env.GEMINI_API_KEY) : '',
+          hasOpenAiKey: Boolean(cfg.openai_api_key || process.env.OPENAI_API_KEY),
+          openAiKeySource: cfg.openai_api_key ? 'admin_ui' : process.env.OPENAI_API_KEY ? 'env' : 'none',
+          openAiKeyMasked: cfg.openai_api_key ? mask(cfg.openai_api_key) : process.env.OPENAI_API_KEY ? mask(process.env.OPENAI_API_KEY) : '',
+        };
+      }
       return NextResponse.json({
         success: true,
-        settings: (settings as any[])[0] || null,
+        settings: safeSettings,
         retentionLogs,
       });
     }
@@ -340,6 +362,35 @@ export async function POST(req: Request) {
           s.email_send_mode || 'session_end',
         ]
       );
+
+      // Securely merge AI provider API keys if supplied (never log raw keys)
+      const hasKeyUpdate =
+        typeof body.geminiApiKey === 'string' ||
+        typeof body.openaiApiKey === 'string' ||
+        body.clearGeminiKey ||
+        body.clearOpenAiKey;
+      if (hasKeyUpdate) {
+        const curRows: any[] = await queryDb(`SELECT ai_provider_config_json FROM ai_assistant_settings WHERE id = 1 LIMIT 1`);
+        let cfg: any = {};
+        try {
+          if (curRows[0]?.ai_provider_config_json) cfg = JSON.parse(curRows[0].ai_provider_config_json);
+        } catch {
+          cfg = {};
+        }
+        if (body.clearGeminiKey) delete cfg.gemini_api_key;
+        else if (typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()) {
+          cfg.gemini_api_key = body.geminiApiKey.trim();
+        }
+        if (body.clearOpenAiKey) delete cfg.openai_api_key;
+        else if (typeof body.openaiApiKey === 'string' && body.openaiApiKey.trim()) {
+          cfg.openai_api_key = body.openaiApiKey.trim();
+        }
+        await executeDb(
+          `UPDATE ai_assistant_settings SET ai_provider_config_json = ? WHERE id = 1`,
+          [JSON.stringify(cfg)]
+        );
+      }
+
       await logVoiceAudit({
         entityType: 'ai_assistant_settings',
         entityId: 1,

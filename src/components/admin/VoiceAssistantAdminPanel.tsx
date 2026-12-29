@@ -84,6 +84,8 @@ export function VoiceAssistantAdminPanel({
   const [retentionLogs, setRetentionLogs] = useState<any[]>([]);
   const [devSuggestions, setDevSuggestions] = useState<any[]>([]);
   const [learnedKb, setLearnedKb] = useState<any[]>([]);
+  const [geminiKeyInput, setGeminiKeyInput] = useState("");
+  const [openaiKeyInput, setOpenaiKeyInput] = useState("");
 
   const userRole = String(currentUser?.role || "admin").toLowerCase();
   const userId = currentUser?.id || null;
@@ -1002,13 +1004,109 @@ export function VoiceAssistantAdminPanel({
             <h3 className="font-bold text-base">Voice Assistant, Email &amp; Retention Settings</h3>
             <button
               onClick={async () => {
-                const d = await postAdminAction({ action: "save_settings", settings });
+                const d = await postAdminAction({
+                  action: "save_settings",
+                  settings,
+                  geminiApiKey: geminiKeyInput.trim() || undefined,
+                  openaiApiKey: openaiKeyInput.trim() || undefined,
+                });
                 notify(d.message);
+                setGeminiKeyInput("");
+                setOpenaiKeyInput("");
+                fetchModule("settings");
               }}
               className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold"
             >
               Save Settings
             </button>
+          </div>
+
+          {/* AI Provider Keys (Gemini Live Google Search Grounding + OpenAI) */}
+          <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
+            <div>
+              <div className="font-bold text-sm text-indigo-950 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-indigo-600" />
+                AI Provider Keys (Stored Server-Side Only)
+              </div>
+              <p className="text-[11px] text-indigo-800/80">
+                Add your <strong>GEMINI_API_KEY</strong> to enable Gemini 2.0 Flash with Live Google Search Grounding, or an optional <strong>OPENAI_API_KEY</strong>. Keys are never exposed to visitors.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-slate-800">Gemini API Key (Google Search Grounding)</label>
+                  {settings.hasGeminiKey ? (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                      Configured ({settings.geminiKeyMasked})
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">
+                      Not Set
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={geminiKeyInput}
+                    onChange={(e) => setGeminiKeyInput(e.target.value)}
+                    placeholder={settings.hasGeminiKey ? "Enter new key to replace existing..." : "Paste AIza... Gemini API key"}
+                    className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono"
+                  />
+                  {settings.geminiKeySource === "admin_ui" && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const d = await postAdminAction({ action: "save_settings", settings, clearGeminiKey: true });
+                        notify(d.message);
+                        fetchModule("settings");
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-bold text-slate-800">OpenAI API Key (Optional)</label>
+                  {settings.hasOpenAiKey ? (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                      Configured ({settings.openAiKeyMasked})
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-bold text-[10px]">
+                      Optional
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={openaiKeyInput}
+                    onChange={(e) => setOpenaiKeyInput(e.target.value)}
+                    placeholder={settings.hasOpenAiKey ? "Enter new key to replace existing..." : "Paste sk-... OpenAI API key"}
+                    className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono"
+                  />
+                  {settings.openAiKeySource === "admin_ui" && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const d = await postAdminAction({ action: "save_settings", settings, clearOpenAiKey: true });
+                        notify(d.message);
+                        fetchModule("settings");
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
