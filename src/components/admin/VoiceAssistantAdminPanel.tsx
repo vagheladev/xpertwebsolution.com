@@ -86,6 +86,7 @@ export function VoiceAssistantAdminPanel({
   const [learnedKb, setLearnedKb] = useState<any[]>([]);
   const [geminiKeyInput, setGeminiKeyInput] = useState("");
   const [openaiKeyInput, setOpenaiKeyInput] = useState("");
+  const [checkingQuota, setCheckingQuota] = useState(false);
 
   const userRole = String(currentUser?.role || "admin").toLowerCase();
   const userId = currentUser?.id || null;
@@ -1023,35 +1024,109 @@ export function VoiceAssistantAdminPanel({
 
           {/* AI Provider Keys (Gemini Live Google Search Grounding + OpenAI) */}
           <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-3">
-            <div>
-              <div className="font-bold text-sm text-indigo-950 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-indigo-600" />
-                AI Provider Keys (Stored Server-Side Only)
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="font-bold text-sm text-indigo-950 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-indigo-600" />
+                  AI Provider Keys (Stored in Database, Server-Side Only)
+                </div>
+                <p className="text-[11px] text-indigo-800/80">
+                  Manage your <strong>GEMINI_API_KEY</strong> (Live Google Search Grounding) and <strong>OPENAI_API_KEY</strong>, toggle Active/Inactive, and check live account quota.
+                </p>
               </div>
-              <p className="text-[11px] text-indigo-800/80">
-                Add your <strong>GEMINI_API_KEY</strong> to enable Gemini 2.0 Flash with Live Google Search Grounding, or an optional <strong>OPENAI_API_KEY</strong>. Keys are never exposed to visitors.
-              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                <a
+                  href="https://aistudio.google.com/rate-limit"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-indigo-700 font-bold text-[11px] hover:bg-indigo-100"
+                >
+                  Open AI Studio Rate Limits
+                </a>
+                <button
+                  type="button"
+                  disabled={checkingQuota}
+                  onClick={async () => {
+                    setCheckingQuota(true);
+                    try {
+                      const d = await postAdminAction({ action: "check_ai_quota" });
+                      notify(d.message || "Quota check finished");
+                      fetchModule("settings");
+                    } finally {
+                      setCheckingQuota(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-[11px]"
+                >
+                  {checkingQuota ? "Checking Quota..." : "Check Current Quota"}
+                </button>
+              </div>
             </div>
+
+            {settings.lastQuotaCheck && (
+              <div
+                className={`p-3 rounded-xl border text-[11px] ${
+                  settings.lastQuotaCheck.status === "active_ok"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                  <span>
+                    Gemini Quota Status:{" "}
+                    {settings.lastQuotaCheck.status === "active_ok"
+                      ? "ACTIVE / AVAILABLE"
+                      : settings.lastQuotaCheck.status === "quota_exceeded"
+                      ? "QUOTA EXCEEDED (HTTP 429)"
+                      : `ERROR (HTTP ${settings.lastQuotaCheck.httpCode || "-"})`}
+                    {settings.lastQuotaCheck.modelsCount ? ` • ${settings.lastQuotaCheck.modelsCount} Models` : ""}
+                  </span>
+                  <span className="text-[10px] opacity-75">
+                    Checked: {new Date(settings.lastQuotaCheck.checkedAt).toLocaleString()}
+                  </span>
+                </div>
+                <div className="mt-1">{settings.lastQuotaCheck.message}</div>
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-bold text-slate-800">Gemini API Key (Google Search Grounding)</label>
-                  {settings.hasGeminiKey ? (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
-                      Configured ({settings.geminiKeyMasked})
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">
-                      Not Set
-                    </span>
-                  )}
+                <div className="flex items-center justify-between mb-1 gap-2">
+                  <label className="font-bold text-slate-800">Gemini API Key</label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = settings.geminiEnabled === false;
+                        const d = await postAdminAction({ action: "save_settings", settings, geminiEnabled: next });
+                        notify(next ? "Gemini API Key set to Active" : "Gemini API Key set to Inactive");
+                        fetchModule("settings");
+                      }}
+                      className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                        settings.geminiEnabled !== false
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-300 text-slate-700"
+                      }`}
+                    >
+                      {settings.geminiEnabled !== false ? "Active" : "Inactive"}
+                    </button>
+                    {settings.hasGeminiKey ? (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                        {settings.geminiKeyMasked}
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">
+                        Not Set
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <input
                     type="password"
                     value={geminiKeyInput}
                     onChange={(e) => setGeminiKeyInput(e.target.value)}
-                    placeholder={settings.hasGeminiKey ? "Enter new key to replace existing..." : "Paste AIza... Gemini API key"}
+                    placeholder={settings.hasGeminiKey ? "Enter new key to replace existing..." : "Paste Gemini API key"}
                     className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono"
                   />
                   {settings.geminiKeySource === "admin_ui" && (
@@ -1071,17 +1146,35 @@ export function VoiceAssistantAdminPanel({
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between mb-1 gap-2">
                   <label className="font-bold text-slate-800">OpenAI API Key (Optional)</label>
-                  {settings.hasOpenAiKey ? (
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
-                      Configured ({settings.openAiKeyMasked})
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-bold text-[10px]">
-                      Optional
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = settings.openaiEnabled === false;
+                        await postAdminAction({ action: "save_settings", settings, openaiEnabled: next });
+                        notify(next ? "OpenAI API Key set to Active" : "OpenAI API Key set to Inactive");
+                        fetchModule("settings");
+                      }}
+                      className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                        settings.openaiEnabled !== false
+                          ? "bg-emerald-600 text-white"
+                          : "bg-slate-300 text-slate-700"
+                      }`}
+                    >
+                      {settings.openaiEnabled !== false ? "Active" : "Inactive"}
+                    </button>
+                    {settings.hasOpenAiKey ? (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                        {settings.openAiKeyMasked}
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 font-bold text-[10px]">
+                        Optional
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <input

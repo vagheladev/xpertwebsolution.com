@@ -154,18 +154,22 @@ export async function generateVoiceAssistantReply(params: {
   const settingsRows: any[] = await queryDb(`SELECT ai_provider_config_json, response_length FROM ai_assistant_settings LIMIT 1`);
   let customOpenAiKey = '';
   let customGeminiKey = '';
+  let geminiEnabled = true;
+  let openaiEnabled = true;
   try {
     if (settingsRows[0]?.ai_provider_config_json) {
       const cfg = JSON.parse(settingsRows[0].ai_provider_config_json);
       customOpenAiKey = cfg.openai_api_key || '';
       customGeminiKey = cfg.gemini_api_key || '';
+      geminiEnabled = cfg.gemini_enabled !== false;
+      openaiEnabled = cfg.openai_enabled !== false;
     }
   } catch {
     // ignore malformed json
   }
 
-  const openaiKey = customOpenAiKey || process.env.OPENAI_API_KEY || '';
-  const geminiKey = customGeminiKey || process.env.GEMINI_API_KEY || '';
+  const openaiKey = openaiEnabled ? (customOpenAiKey || process.env.OPENAI_API_KEY || '') : '';
+  const geminiKey = geminiEnabled ? (customGeminiKey || process.env.GEMINI_API_KEY || '') : '';
   const lengthHint =
     params.responseLength === 'detailed'
       ? 'Provide thorough yet clear spoken-friendly detail.'

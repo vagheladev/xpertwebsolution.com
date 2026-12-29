@@ -265,11 +265,14 @@ export async function GET(req: Request) {
         safeSettings = {
           ...rest,
           hasGeminiKey: Boolean(cfg.gemini_api_key || process.env.GEMINI_API_KEY),
+          geminiEnabled: cfg.gemini_enabled !== false,
           geminiKeySource: cfg.gemini_api_key ? 'admin_ui' : process.env.GEMINI_API_KEY ? 'env' : 'none',
           geminiKeyMasked: cfg.gemini_api_key ? mask(cfg.gemini_api_key) : process.env.GEMINI_API_KEY ? mask(process.env.GEMINI_API_KEY) : '',
           hasOpenAiKey: Boolean(cfg.openai_api_key || process.env.OPENAI_API_KEY),
+          openaiEnabled: cfg.openai_enabled !== false,
           openAiKeySource: cfg.openai_api_key ? 'admin_ui' : process.env.OPENAI_API_KEY ? 'env' : 'none',
           openAiKeyMasked: cfg.openai_api_key ? mask(cfg.openai_api_key) : process.env.OPENAI_API_KEY ? mask(process.env.OPENAI_API_KEY) : '',
+          lastQuotaCheck: cfg.last_quota_check || null,
         };
       }
       return NextResponse.json({
@@ -363,10 +366,12 @@ export async function POST(req: Request) {
         ]
       );
 
-      // Securely merge AI provider API keys if supplied (never log raw keys)
+      // Securely merge AI provider API keys & active/inactive flags (never log raw keys)
       const hasKeyUpdate =
         typeof body.geminiApiKey === 'string' ||
         typeof body.openaiApiKey === 'string' ||
+        typeof body.geminiEnabled === 'boolean' ||
+        typeof body.openaiEnabled === 'boolean' ||
         body.clearGeminiKey ||
         body.clearOpenAiKey;
       if (hasKeyUpdate) {
@@ -377,6 +382,8 @@ export async function POST(req: Request) {
         } catch {
           cfg = {};
         }
+        if (typeof body.geminiEnabled === 'boolean') cfg.gemini_enabled = body.geminiEnabled;
+        if (typeof body.openaiEnabled === 'boolean') cfg.openai_enabled = body.openaiEnabled;
         if (body.clearGeminiKey) delete cfg.gemini_api_key;
         else if (typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()) {
           cfg.gemini_api_key = body.geminiApiKey.trim();
@@ -502,6 +509,80 @@ export async function POST(req: Request) {
         success: true,
         ...res,
         message: `Self-upgrade complete: ${res.learnedCount} new Q&As learned into Knowledge Base, ${res.suggestionsCreated} new suggestions generated for Dev.`,
+      });
+    }
+
+    if (action === 'check_ai_quota') {
+      const curRows: any[] = await queryDb(`SELECT ai_provider_config_json FROM ai_assistant_settings WHERE id = 1 LIMIT 1`);
+      let cfg: any = {};
+      try {
+        if (curRows[0]?.ai_provider_config_json) cfg = JSON.parse(curRows[0].ai_provider_config_json);
+      } catch {
+        cfg = {};
+      }
+      const geminiKey = cfg.gemini_api_key || process.env.GEMINI_API_KEY || '';
+      if (!geminiKey) {
+        return NextResponse.json({ success: false, message: 'No Gemini API key is configured.' }, { status: 400 });
+      }
+
+      let modelsCount = 0;
+      let httpCode = 0;
+      let quotaStatus = 'unknown';
+      let quotaMessage = '';
+
+      try {
+        const modelsRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(geminiKey)}`
+        );
+        if (modelsRes.ok) {
+          const md = await modelsRes.json();
+          modelsCount = Array.isArray(md.models) ? md.models.length : 0;
+        }
+
+        const testRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: 'Ping' }] }] }),
+          }
+        );
+        httpCode = testRes.status;
+        const bodyText = await testRes.text();
+        if (testRes.ok) {
+          quotaStatus = 'active_ok';
+          quotaMessage = `Quota Active (HTTP 200). ${modelsCount} Gemini models available for this key.`;
+        } else {
+          let errMsg = `HTTP ${testRes.status}`;
+          try {
+            const parsed = JSON.parse(bodyText);
+            errMsg = parsed?.error?.message || errMsg;
+          } catch {}
+          quotaStatus = testRes.status === 429 ? 'quota_exceeded' : 'error';
+          quotaMessage = errMsg;
+        }
+      } catch (e: any) {
+        quotaStatus = 'error';
+        quotaMessage = e.message || 'Network error checking Gemini quota';
+      }
+
+      const lastQuotaCheck = {
+        status: quotaStatus,
+        httpCode,
+        modelsCount,
+        message: quotaMessage,
+        checkedAt: new Date().toISOString(),
+      };
+      cfg.last_quota_check = lastQuotaCheck;
+      await executeDb(
+        `UPDATE ai_assistant_settings SET ai_provider_config_json = ? WHERE id = 1`,
+        [JSON.stringify(cfg)]
+      );
+
+      return NextResponse.json({
+        success: true,
+        lastQuotaCheck,
+        message: quotaMessage,
       });
     }
 
