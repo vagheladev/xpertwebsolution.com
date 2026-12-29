@@ -221,7 +221,7 @@ export async function generateVoiceAssistantReply(params: {
       const prompt = `${systemContent}\n\nConversation so far:\n${convoText}\n\nVisitor: ${params.userMessage}\nAssistant:`;
 
       const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(geminiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
