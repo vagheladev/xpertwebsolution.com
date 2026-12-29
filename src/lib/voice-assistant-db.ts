@@ -446,6 +446,22 @@ export async function ensureVoiceAssistantSchema(): Promise<void> {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
 
+  // 21. ai_dev_suggestions (Self-upgrade & daily improvement suggestions for Dev)
+  await executeDb(`
+    CREATE TABLE IF NOT EXISTS ai_dev_suggestions (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      title VARCHAR(255) NOT NULL,
+      description TEXT NOT NULL,
+      category ENUM('knowledge_gap','feature_idea','ux_improvement','google_trend') NOT NULL DEFAULT 'knowledge_gap',
+      priority ENUM('high','medium','low') NOT NULL DEFAULT 'medium',
+      source_question TEXT NULL,
+      status ENUM('new','in_progress','implemented','dismissed') NOT NULL DEFAULT 'new',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_ai_dev_sug_status (status, priority)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
+
   await seedInitialVoiceAssistantData();
   schemaInitialized = true;
 }

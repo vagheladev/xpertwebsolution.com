@@ -24,6 +24,7 @@ import {
   Plus,
   Send,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 
 interface VoiceAssistantAdminPanelProps {
@@ -31,7 +32,7 @@ interface VoiceAssistantAdminPanelProps {
   notify: (msg: string) => void;
 }
 
-type SubTab = "dashboard" | "sessions" | "kb" | "leads" | "reports" | "settings";
+type SubTab = "dashboard" | "sessions" | "kb" | "leads" | "reports" | "dev_suggestions" | "settings";
 
 export function VoiceAssistantAdminPanel({
   currentUser,
@@ -81,6 +82,8 @@ export function VoiceAssistantAdminPanel({
   const [reports, setReports] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);
   const [retentionLogs, setRetentionLogs] = useState<any[]>([]);
+  const [devSuggestions, setDevSuggestions] = useState<any[]>([]);
+  const [learnedKb, setLearnedKb] = useState<any[]>([]);
 
   const userRole = String(currentUser?.role || "admin").toLowerCase();
   const userId = currentUser?.id || null;
@@ -104,6 +107,9 @@ export function VoiceAssistantAdminPanel({
         setLeads(d.leads || []);
       } else if (mod === "reports") {
         setReports(d.reports || []);
+      } else if (mod === "dev_suggestions") {
+        setDevSuggestions(d.suggestions || []);
+        setLearnedKb(d.learnedKb || []);
       } else if (mod === "settings") {
         setSettings(d.settings || {});
         setRetentionLogs(d.retentionLogs || []);
@@ -290,6 +296,7 @@ export function VoiceAssistantAdminPanel({
           { id: "kb", label: "Knowledge Base", icon: BookOpen },
           { id: "leads", label: "Customer Leads", icon: Users },
           { id: "reports", label: "Email Reports", icon: Mail },
+          { id: "dev_suggestions", label: "Auto-Upgrade & Dev Suggestions", icon: Sparkles },
           { id: "settings", label: "Settings & Privacy", icon: Settings },
         ].map((t) => {
           const Icon = t.icon;
@@ -1083,6 +1090,150 @@ export function VoiceAssistantAdminPanel({
             >
               Run Retention Cleanup Now
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* 7. AUTO-UPGRADE & DEV SUGGESTIONS */}
+      {subTab === "dev_suggestions" && (
+        <div className="space-y-6">
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-indigo-600" />
+                Self-Upgrading Knowledge Base &amp; Daily Suggestions for Dev
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Automatically learns from visitor questions, identifies knowledge gaps &amp; Google trends, and recommends improvements for Dev.
+              </p>
+            </div>
+            <button
+              onClick={async () => {
+                const d = await postAdminAction({ action: "run_self_upgrade" });
+                notify(d.message || "Self-upgrade complete");
+                fetchModule("dev_suggestions");
+              }}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0"
+            >
+              Run Auto-Learn &amp; Upgrade Now
+            </button>
+          </div>
+
+          {/* Dev Suggestions List */}
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+            <h4 className="font-bold text-sm text-slate-800">
+              Actionable Suggestions for Dev ({devSuggestions.length})
+            </h4>
+            {devSuggestions.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4 text-center">
+                No suggestions yet. Click &ldquo;Run Auto-Learn &amp; Upgrade Now&rdquo; to analyze visitor conversations.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {devSuggestions.map((sug) => (
+                  <div
+                    key={sug.id}
+                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${
+                            sug.priority === "high"
+                              ? "bg-rose-100 text-rose-700"
+                              : sug.priority === "medium"
+                              ? "bg-amber-100 text-amber-700"
+                              : "bg-slate-200 text-slate-700"
+                          }`}
+                        >
+                          {sug.priority}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold text-[10px]">
+                          {sug.category}
+                        </span>
+                        <span className="font-bold text-slate-900">{sug.title}</span>
+                      </div>
+                      <p className="text-slate-600 leading-relaxed">{sug.description}</p>
+                    </div>
+                    <select
+                      value={sug.status || "new"}
+                      onChange={async (e) => {
+                        await postAdminAction({
+                          action: "update_suggestion_status",
+                          id: sug.id,
+                          status: e.target.value,
+                        });
+                        notify("Suggestion status updated");
+                        fetchModule("dev_suggestions");
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold shrink-0"
+                    >
+                      <option value="new">New</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="implemented">Implemented</option>
+                      <option value="dismissed">Dismissed</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Auto-Learned Knowledge Base Entries */}
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+            <h4 className="font-bold text-sm text-slate-800">
+              Auto-Learned Knowledge Base ({learnedKb.length})
+            </h4>
+            {learnedKb.length === 0 ? (
+              <p className="text-xs text-slate-400 py-4 text-center">
+                No auto-learned Q&amp;As yet. Visitor conversations automatically populate this Knowledge Base.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {learnedKb.map((k) => (
+                  <div
+                    key={k.id}
+                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-3 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="font-bold text-slate-900">{k.title}</div>
+                      <div className="text-slate-600">{k.content}</div>
+                      {k.keywords && (
+                        <div className="text-[10px] text-slate-400 font-mono">Keywords: {k.keywords}</div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={async () => {
+                          await postAdminAction({
+                            action: "toggle_kb_item",
+                            id: k.id,
+                            is_active: !k.is_active,
+                          });
+                          fetchModule("dev_suggestions");
+                        }}
+                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] ${
+                          k.is_active
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-slate-200 text-slate-600"
+                        }`}
+                      >
+                        {k.is_active ? "Active" : "Paused"}
+                      </button>
+                      <button
+                        onClick={async () => {
+                          await postAdminAction({ action: "delete_kb_item", id: k.id });
+                          fetchModule("dev_suggestions");
+                        }}
+                        className="text-rose-600 hover:text-rose-800"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -4,6 +4,7 @@ import { queryDb, executeDb } from '@/lib/db';
 import { ensureVoiceAssistantSchema, logVoiceAudit } from '@/lib/voice-assistant-db';
 import { generateVoiceConversationDocx } from '@/lib/voice-assistant-docx';
 import { sendVoiceSessionEmailReport } from '@/lib/voice-assistant-mailer';
+import { runSelfUpgradeAndDevSuggestions } from '@/lib/voice-assistant-ai';
 
 function isSuperAdmin(role?: string): boolean {
   const r = String(role || '').toLowerCase();
@@ -236,6 +237,14 @@ export async function GET(req: Request) {
       });
     }
 
+    if (mod === 'dev_suggestions') {
+      const [suggestions, learnedKb] = await Promise.all([
+        queryDb(`SELECT * FROM ai_dev_suggestions ORDER BY FIELD(status, 'new', 'in_progress', 'implemented', 'dismissed'), FIELD(priority, 'high', 'medium', 'low'), id DESC LIMIT 100`),
+        queryDb(`SELECT * FROM ai_knowledge_base WHERE deleted_at IS NULL ORDER BY id DESC LIMIT 100`),
+      ]);
+      return NextResponse.json({ success: true, suggestions, learnedKb });
+    }
+
     if (mod === 'settings') {
       const [settings, retentionLogs] = await Promise.all([
         queryDb(`SELECT * FROM ai_assistant_settings LIMIT 1`),
@@ -434,6 +443,30 @@ export async function POST(req: Request) {
     if (action === 'delete_faq') {
       await executeDb(`UPDATE ai_faqs SET deleted_at = NOW(), is_active = 0 WHERE id = ?`, [body.id]);
       return NextResponse.json({ success: true, message: 'FAQ removed.' });
+    }
+
+    if (action === 'run_self_upgrade') {
+      const res = await runSelfUpgradeAndDevSuggestions();
+      return NextResponse.json({
+        success: true,
+        ...res,
+        message: `Self-upgrade complete: ${res.learnedCount} new Q&As learned into Knowledge Base, ${res.suggestionsCreated} new suggestions generated for Dev.`,
+      });
+    }
+
+    if (action === 'update_suggestion_status') {
+      await executeDb(`UPDATE ai_dev_suggestions SET status = ? WHERE id = ?`, [body.status || 'new', body.id]);
+      return NextResponse.json({ success: true, message: 'Suggestion status updated.' });
+    }
+
+    if (action === 'toggle_kb_item') {
+      await executeDb(`UPDATE ai_knowledge_base SET is_active = ? WHERE id = ?`, [body.is_active ? 1 : 0, body.id]);
+      return NextResponse.json({ success: true, message: 'Knowledge Base entry updated.' });
+    }
+
+    if (action === 'delete_kb_item') {
+      await executeDb(`UPDATE ai_knowledge_base SET deleted_at = NOW(), is_active = 0 WHERE id = ?`, [body.id]);
+      return NextResponse.json({ success: true, message: 'Knowledge Base entry removed.' });
     }
 
     if (action === 'correct_transcript') {
