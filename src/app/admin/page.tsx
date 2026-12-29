@@ -104,6 +104,8 @@ import { SiteMonitorCommandCenter } from "@/components/admin/SiteMonitorCommandC
 import { DomainManagementPanel } from "@/components/admin/DomainManagementPanel";
 import { BackupsFolderView } from "@/components/admin/BackupsFolderView";
 import { ProjectEditAndContactsModal } from "@/components/admin/ProjectEditAndContactsModal";
+import { VoiceAssistantAdminPanel } from "@/components/admin/VoiceAssistantAdminPanel";
+import { Bot as VoiceBotIcon } from "lucide-react";
 
 type TabType =
   | "overview"
@@ -120,6 +122,7 @@ type TabType =
   | "expenses"
   | "notes"
   | "domains"
+  | "voice_assistant"
   | "seo"
   | "seo_growth"
   | "seo_intel"
@@ -3183,6 +3186,7 @@ export default function AdminDashboardPage() {
       icon: UserCheck,
       items: [
         { id: "crm_leads", label: "Customer Enquiries & CRM", icon: UserCheck, badge: "CRM" },
+        { id: "voice_assistant", label: "AI Voice Assistant", icon: VoiceBotIcon, badge: "AI" },
         { id: "revenue_billing", label: "Revenue & Client Subscriptions", icon: CreditCard, badge: "Billing" },
         { id: "hosting_plans", label: "Hosting & Domain Plans", icon: Server, badge: hostingPlansList.length },
         { id: "domains", label: "Domains & Quotation Builder", icon: Globe, badge: domains.length },
@@ -6216,6 +6220,11 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
             </div>
+          )}
+
+          {/* ================= TAB: AI VOICE ASSISTANT ================= */}
+          {activeTab === "voice_assistant" && (
+            <VoiceAssistantAdminPanel currentUser={currentUser} notify={notify} />
           )}
 
           {/* ================= TAB 10: DOMAINS & CLIENT QUOTATIONS ================= */}

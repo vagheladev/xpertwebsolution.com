@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { TopHeader } from "@/components/layout/TopHeader";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { VoiceAssistantWidget } from "@/components/voice/VoiceAssistantWidget";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -26,6 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Navbar />
       <main className="flex-1 w-full relative z-10">{children}</main>
       <Footer />
+      <VoiceAssistantWidget />
     </>
   );
 }
