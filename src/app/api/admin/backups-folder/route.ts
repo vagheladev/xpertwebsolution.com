@@ -167,11 +167,6 @@ export async function POST(req: NextRequest) {
 
     // 3. LIST ONLY FILES IN BACKUPS FOLDER (NO SUBFOLDERS), NEWEST FIRST
     if (action === "list_files") {
-      const check = verify2faToken(String(body.twoFactorToken || ""), Number(adminUser.id), "list");
-      if (!check.valid) {
-        return NextResponse.json({ success: false, requires2FA: true, message: check.reason }, { status: 401 });
-      }
-
       const dir = getBackupsFolderPath();
       if (!fs.existsSync(dir)) {
         return NextResponse.json({ success: true, directory: dir, files: [] });
@@ -195,18 +190,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, directory: dir, files });
     }
 
-    // 4. DELETE FILE WITH STRICT PLAIN-FILENAME & PATH CONTAINMENT + 2FA + AUDIT LOG
+    // 4. DELETE FILE WITH STRICT PLAIN-FILENAME & PATH CONTAINMENT + AUDIT LOG
     if (action === "delete_file") {
       const fileName = String(body.fileName || "");
-      const check = verify2faToken(
-        String(body.twoFactorToken || ""),
-        Number(adminUser.id),
-        "delete",
-        fileName
-      );
-      if (!check.valid) {
-        return NextResponse.json({ success: false, requires2FA: true, message: check.reason }, { status: 401 });
-      }
 
       // Reject '/', '\', '..', NUL, or non-plain filenames
       if (
