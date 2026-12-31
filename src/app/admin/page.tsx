@@ -1301,20 +1301,19 @@ export default function AdminDashboardPage() {
     e.preventDefault();
     setSavingSettings(true);
     try {
+      const firstContact = extraMobileContacts[0];
+      const primaryMobile = firstContact?.mobile || phone1Number;
+      const primaryPerson = firstContact?.personName || phone1Person;
       const res = await fetch("/api/admin/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "update_settings",
           settings: {
-            company_phone: phone1Number,
-            company_phone_person: phone1Person,
-            company_secondary_phone: phone2Number,
-            company_secondary_person: phone2Person,
-            company_hr_phone: phoneHrNumber,
-            company_hr_person: phoneHrPerson,
-            company_whatsapp: phoneWaNumber,
-            company_whatsapp_person: phoneWaPerson,
+            company_phone: primaryMobile,
+            company_phone_person: primaryPerson,
+            company_whatsapp: primaryMobile,
+            company_whatsapp_person: primaryPerson,
             extra_mobile_contacts: JSON.stringify(extraMobileContacts),
           },
           actorId: currentUser?.id,
@@ -8338,158 +8337,7 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <form onSubmit={handleSaveMobilePersons} className="space-y-6">
-                  {/* Primary & Secondary Mobile */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* Primary Contact */}
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                          <span>Primary Hotline</span>
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">Main Office Line</span>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Contact Person Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phone1Person}
-                          onChange={(e) => setPhone1Person(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="e.g. Dharmendrasinh Vaghela (CEO)"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Mobile Number *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phone1Number}
-                          onChange={(e) => setPhone1Number(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="+91 84888 99089"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Secondary Contact */}
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-                          <span>Technical / Secondary Hotline</span>
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">Tech Desk</span>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Contact Person Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phone2Person}
-                          onChange={(e) => setPhone2Person(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="e.g. Technical Support Operations"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          Mobile Number *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phone2Number}
-                          onChange={(e) => setPhone2Number(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="+91 84888 99089"
-                        />
-                      </div>
-                    </div>
-
-                    {/* HR Contact */}
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-purple-500"></span>
-                          <span>HR & Careers Hotline</span>
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">Recruitment</span>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          HR Contact Person Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phoneHrPerson}
-                          onChange={(e) => setPhoneHrPerson(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="e.g. Dipali Vaghela (HR Lead)"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          HR Mobile Number *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phoneHrNumber}
-                          onChange={(e) => setPhoneHrNumber(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="+91 70693 03261"
-                        />
-                      </div>
-                    </div>
-
-                    {/* WhatsApp Support Contact */}
-                    <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                          <span>WhatsApp Official Contact</span>
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-400">Instant Chat</span>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          WhatsApp Person / Desk Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phoneWaPerson}
-                          onChange={(e) => setPhoneWaPerson(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="e.g. Instant Client WhatsApp Desk"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                          WhatsApp Mobile Number *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={phoneWaNumber}
-                          onChange={(e) => setPhoneWaNumber(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="+91 84888 99089"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* DYNAMIC EXTRA MOBILE CONTACT PERSONS LIST */}
+                  {/* DYNAMIC MULTI-ADD MOBILE CONTACT PERSONS LIST */}
                   <div className="p-4 sm:p-5 rounded-2xl bg-blue-50/50 border border-blue-200/80 space-y-3">
                     <div className="flex items-center justify-between">
                       <div>

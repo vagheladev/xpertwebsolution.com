@@ -62,11 +62,26 @@ export function TopHeader() {
       .then((data) => {
         if (data.success && data.settings) {
           const s = data.settings;
+          let firstExtraMobile = "";
+          if (s.extra_mobile_contacts) {
+            try {
+              const parsed = JSON.parse(s.extra_mobile_contacts);
+              if (Array.isArray(parsed) && parsed[0]?.mobile) {
+                firstExtraMobile = String(parsed[0].mobile);
+              }
+            } catch {}
+          }
+          const phoneVal = firstExtraMobile || s.company_phone || SITE_CONFIG.phone;
+          const rawWa = s.company_whatsapp || s.social_whatsapp || phoneVal;
+          const cleanWa = rawWa.startsWith("http")
+            ? rawWa
+            : `https://wa.me/${rawWa.replace(/[^\d]/g, "")}?text=Hello%20Xpert%20Web%20Solution%20Support`;
+
           setHeaderInfo((prev) => ({
-            phone: SITE_CONFIG.phone,
-            phoneRaw: SITE_CONFIG.phoneRaw,
-            email: s.company_email || SITE_CONFIG.email,
-            whatsappUrl: SITE_CONFIG.whatsappUrl,
+            phone: phoneVal,
+            phoneRaw: phoneVal.replace(/[^\d+]/g, "") || prev.phoneRaw,
+            email: s.company_email || prev.email,
+            whatsappUrl: cleanWa,
             skype: s.social_skype || prev.skype,
           }));
         }
