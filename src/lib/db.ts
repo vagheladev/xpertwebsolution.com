@@ -1,6 +1,10 @@
 import mysql from 'mysql2/promise';
 import type { Pool } from 'mysql2/promise';
 
+if (!process.env.TZ) {
+  process.env.TZ = 'Asia/Kolkata';
+}
+
 const globalForDb = globalThis as unknown as { mysqlPool?: Pool };
 
 export function getDbPool(): Pool {
@@ -11,6 +15,7 @@ export function getDbPool(): Pool {
       user: process.env.DB_USER || 'root',
       password: process.env.DB_PASSWORD || 'mysql',
       database: process.env.DB_NAME || 'xwsai_db',
+      timezone: '+05:30',
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
@@ -115,7 +120,7 @@ function formatAuditLabel(raw: string): string {
             actor_id: numericUserId || 'N/A',
             record_id: recordId || 'N/A',
             ip_address: ipAddress,
-            timestamp: new Date().toLocaleString(),
+            timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
           },
         }).catch(() => {});
       } catch (err) {}
