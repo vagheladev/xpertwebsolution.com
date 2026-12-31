@@ -3681,7 +3681,7 @@ export default function AdminDashboardPage() {
                         className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
                           hasActiveChild
                             ? "bg-indigo-600 text-white"
-                            : "bg-indigo-50 text-indigo-600"
+                            : "text-indigo-600"
                         }`}
                       >
                         <GroupIcon className="w-3.5 h-3.5" />
