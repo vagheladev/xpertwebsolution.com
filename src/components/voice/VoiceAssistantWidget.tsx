@@ -405,7 +405,7 @@ export function VoiceAssistantWidget() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 font-sans">
+    <div className="fixed bottom-4 left-4 z-50 flex flex-col items-start gap-3 font-sans">
       {/* First-Visit Welcome Card (No auto-audio) */}
       {showWelcomeCard && !isOpen && (
         <div className="w-[340px] sm:w-[390px] rounded-2xl bg-slate-950/95 border border-blue-500/35 shadow-2xl backdrop-blur-xl p-4 text-slate-100 animate-in fade-in slide-in-from-bottom-4">
