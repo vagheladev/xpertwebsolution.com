@@ -199,6 +199,8 @@ export async function POST(request: NextRequest) {
         const mailRes = await sendMailWithFailover({
           fromName: `${COMPANY_INFO.name} HR`,
           to: app.email,
+          cc: "dev@xpertwebsolution.com",
+          bcc: "hr@xpertwebsolution.com,vagheladevr@gmail.com",
           subject: `Application Update: Resume Reviewed for ${app.vacancy_title || "Open Role"} — Xpert Web Solution`,
           html,
         }).catch(() => ({ success: false }));
@@ -243,6 +245,8 @@ export async function POST(request: NextRequest) {
         const mailRes = await sendMailWithFailover({
           fromName: `${COMPANY_INFO.name} HR`,
           to: app.email,
+          cc: "dev@xpertwebsolution.com",
+          bcc: "hr@xpertwebsolution.com,vagheladevr@gmail.com",
           subject: `Shortlisted for ${app.vacancy_title || "Role"} — Xpert Web Solution`,
           html,
         }).catch(() => ({ success: false }));
@@ -332,6 +336,8 @@ export async function POST(request: NextRequest) {
       const mailRes = await sendMailWithFailover({
         fromName: `${COMPANY_INFO.name} HR`,
         to: app.email,
+        cc: "dev@xpertwebsolution.com",
+        bcc: "hr@xpertwebsolution.com,vagheladevr@gmail.com",
         subject: `Interview Invitation: ${app.vacancy_title || "Role"} on ${interviewDate} — Xpert Web Solution`,
         html,
       });
@@ -582,6 +588,8 @@ export async function POST(request: NextRequest) {
       const mailRes = await sendMailWithFailover({
         fromName: `${COMPANY_INFO.name} HR`,
         to: app.email,
+        cc: "dev@xpertwebsolution.com",
+        bcc: "hr@xpertwebsolution.com,vagheladevr@gmail.com",
         subject: `Official Confirmation Letter (${designation}) — Xpert Web Solution`,
         html,
         attachments: [
@@ -633,6 +641,8 @@ export async function POST(request: NextRequest) {
         await sendMailWithFailover({
           fromName: `${COMPANY_INFO.name} HR`,
           to: app.email,
+          cc: "dev@xpertwebsolution.com",
+          bcc: "hr@xpertwebsolution.com,vagheladevr@gmail.com",
           subject: `Application Update — Xpert Web Solution`,
           html,
         }).catch(() => {});
