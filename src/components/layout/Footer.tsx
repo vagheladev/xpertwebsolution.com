@@ -25,23 +25,24 @@ import {
   Cpu,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { SITE_CONFIG } from "@/config/site";
 
 export function Footer() {
   const { t } = useLanguage();
   const currentYear = new Date().getFullYear();
 
   const [footerInfo, setFooterInfo] = React.useState({
-    phone: "+91 84888 99089",
-    phoneRaw: "+918488899089",
-    email: "dev@xpertwebsolution.com",
-    location: "Ahmedabad, Gujarat, India",
-    whatsappUrl: "https://wa.me/918488899089?text=Hello%20Xpert%20Web%20Solution",
-    facebook: "https://facebook.com",
-    instagram: "https://instagram.com",
-    linkedin: "https://linkedin.com",
-    twitter: "https://twitter.com",
-    youtube: "https://youtube.com",
-    github: "https://github.com",
+    phone: SITE_CONFIG.phone,
+    phoneRaw: SITE_CONFIG.phoneRaw,
+    email: SITE_CONFIG.email,
+    location: SITE_CONFIG.address,
+    whatsappUrl: SITE_CONFIG.whatsappUrl,
+    facebook: SITE_CONFIG.socials.facebook,
+    instagram: SITE_CONFIG.socials.instagram,
+    linkedin: SITE_CONFIG.socials.linkedin,
+    twitter: SITE_CONFIG.socials.twitter,
+    youtube: SITE_CONFIG.socials.youtube,
+    github: SITE_CONFIG.socials.github,
   });
 
   React.useEffect(() => {
@@ -50,17 +51,12 @@ export function Footer() {
       .then((data) => {
         if (data.success && data.settings) {
           const s = data.settings;
-          const rawWa = s.company_whatsapp || s.social_whatsapp || "918488899089";
-          const cleanWa = rawWa.startsWith("http")
-            ? rawWa
-            : `https://wa.me/${rawWa.replace(/[^\d]/g, "")}?text=Hello%20Xpert%20Web%20Solution`;
-
           setFooterInfo((prev) => ({
-            phone: s.company_phone || prev.phone,
-            phoneRaw: s.company_phone?.replace(/[^\d+]/g, "") || prev.phoneRaw,
-            email: s.company_email || prev.email,
-            location: s.company_location || s.company_address || prev.location,
-            whatsappUrl: cleanWa,
+            phone: SITE_CONFIG.phone,
+            phoneRaw: SITE_CONFIG.phoneRaw,
+            email: s.company_email || SITE_CONFIG.email,
+            location: SITE_CONFIG.address,
+            whatsappUrl: SITE_CONFIG.whatsappUrl,
             facebook: s.social_facebook || prev.facebook,
             instagram: s.social_instagram || prev.instagram,
             linkedin: s.social_linkedin || prev.linkedin,

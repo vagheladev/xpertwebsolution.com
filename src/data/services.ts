@@ -224,7 +224,7 @@ export const SERVICES: Service[] = [
     shortDescription:
       "Immutable Terraform infrastructure-as-code, zero-downtime CI/CD pipelines, container orchestration, and 24/7 SRE monitoring.",
     fullDescription:
-      "We design automated, self-healing cloud infrastructure across AWS, Google Cloud, and private datacenters. From Kubernetes clusters and auto-scaling serverless functions to zero-trust networks and automated vulnerability scanning, we keep your digital products online 24/7/365.",
+      "We design automated cloud infrastructure with proactive error monitoring and recovery across AWS, Google Cloud, and private datacenters. From Kubernetes clusters and auto-scaling serverless functions to zero-trust networks and automated vulnerability scanning, we keep your digital products online 24/7/365.",
     iconName: "ShieldCheck",
     image: "/img/services/cloud-devops.jpg",
     capabilities: [

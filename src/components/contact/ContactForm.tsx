@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, CheckCircle2, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +16,7 @@ interface FormState {
   timeline: string;
   budget: string;
   message: string;
+  website_url?: string;
 }
 
 const INITIAL_FORM: FormState = {
@@ -26,6 +28,7 @@ const INITIAL_FORM: FormState = {
   timeline: "1 - 3 Months",
   budget: "Flexible / To Be Estimated",
   message: "",
+  website_url: "",
 };
 
 export function ContactForm() {
@@ -275,6 +278,41 @@ export function ContactForm() {
         />
         {errors.message && <p className="text-xs text-red-400">{errors.message[0]}</p>}
       </div>
+
+      {/* Honeypot anti-bot field (hidden from human users) */}
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="website_url">Website</label>
+        <input
+          id="website_url"
+          name="website_url"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={formData.website_url || ""}
+          onChange={handleChange}
+        />
+      </div>
+
+      {/* Privacy & Data Protection Consent */}
+      <label className="flex items-start gap-2.5 text-xs text-slate-300 cursor-pointer select-none pt-1">
+        <input
+          type="checkbox"
+          required
+          defaultChecked
+          className="mt-0.5 rounded border-slate-700 bg-slate-950 text-blue-500 focus:ring-blue-500"
+        />
+        <span>
+          I agree to the{" "}
+          <Link href="/privacy" className="text-cyan-400 hover:underline font-semibold">
+            Privacy Policy
+          </Link>{" "}
+          and{" "}
+          <Link href="/terms" className="text-cyan-400 hover:underline font-semibold">
+            Terms &amp; Conditions
+          </Link>
+          , and consent to Xpert Web Solution contacting me regarding this inquiry.
+        </span>
+      </label>
 
       {/* Submit Button */}
       <div className="pt-2">

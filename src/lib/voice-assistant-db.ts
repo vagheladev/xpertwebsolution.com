@@ -500,7 +500,7 @@ async function seedInitialVoiceAssistantData(): Promise<void> {
         'Build practical, high-performance software and AI automation that measurably improves business efficiency.',
         '505 - Valam Hub, The Business Harbour, Near Kapurai Chowkdi, NH-8, Vadodara - 390024, Gujarat, India (Serving Global Clients)',
         'Phone: +91 84888 99089 | WhatsApp: +91 84888 99089',
-        'dev@xpertwebsolution.com, sales@xpertwebsolution.com, hr@xpertwebsolution.com',
+        'dev@xpertwebsolution.com',
       ]
     );
   }

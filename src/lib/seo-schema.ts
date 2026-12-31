@@ -1,4 +1,5 @@
 import React from "react";
+import { SITE_CONFIG } from "@/config/site";
 
 // =========================================================================
 // STRUCTURED DATA / SCHEMA (JSON-LD) GENERATOR (PHASE 3 MODULE 1)
@@ -6,10 +7,10 @@ import React from "react";
 // Strict rule: No fake reviews or ratings are ever generated.
 // =========================================================================
 
-export const BASE_URL = "https://www.xpertwebsolution.com";
-export const COMPANY_NAME = "XPERT WEB SOLUTION";
-export const COMPANY_EMAIL = "dev@xpertwebsolution.com";
-export const COMPANY_PHONE = "+91 84888 99089";
+export const BASE_URL = SITE_CONFIG.url;
+export const COMPANY_NAME = SITE_CONFIG.legalName;
+export const COMPANY_EMAIL = SITE_CONFIG.email;
+export const COMPANY_PHONE = SITE_CONFIG.phone;
 
 /**
  * Organization Schema (Sitewide corporate identity)
@@ -27,11 +28,21 @@ export function generateOrganizationSchema() {
       "Enterprise AI development, Agentic AI, custom software engineering, and cloud automation solutions provider.",
     email: COMPANY_EMAIL,
     telephone: COMPANY_PHONE,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: SITE_CONFIG.streetAddress,
+      addressLocality: SITE_CONFIG.addressLocality,
+      addressRegion: SITE_CONFIG.addressRegion,
+      postalCode: SITE_CONFIG.postalCode,
+      addressCountry: SITE_CONFIG.addressCountry,
+    },
     sameAs: [
-      "https://www.linkedin.com/company/xpertwebsolution",
-      "https://twitter.com/xpertwebsol",
-      "https://github.com/xpertwebsolution",
-      "https://www.instagram.com/xpertwebsolution",
+      SITE_CONFIG.socials.linkedin,
+      SITE_CONFIG.socials.github,
+      SITE_CONFIG.socials.youtube,
+      SITE_CONFIG.socials.twitter,
+      SITE_CONFIG.socials.facebook,
+      SITE_CONFIG.socials.instagram,
     ],
     contactPoint: [
       {
@@ -54,6 +65,42 @@ export function generateOrganizationSchema() {
       "Cloud SaaS Engineering",
       "Custom Software Development",
       "Business Automation",
+    ],
+  };
+}
+
+export function generateLocalBusinessSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    "@id": `${BASE_URL}/#localbusiness`,
+    name: SITE_CONFIG.name,
+    url: BASE_URL,
+    image: `${BASE_URL}/og-image.png`,
+    logo: `${BASE_URL}/logo.png`,
+    telephone: COMPANY_PHONE,
+    email: COMPANY_EMAIL,
+    priceRange: "$$",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: SITE_CONFIG.streetAddress,
+      addressLocality: SITE_CONFIG.addressLocality,
+      addressRegion: SITE_CONFIG.addressRegion,
+      postalCode: SITE_CONFIG.postalCode,
+      addressCountry: SITE_CONFIG.addressCountry,
+    },
+    openingHoursSpecification: [
+      {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        opens: "09:00",
+        closes: "19:00",
+      },
+    ],
+    sameAs: [
+      SITE_CONFIG.socials.linkedin,
+      SITE_CONFIG.socials.github,
+      SITE_CONFIG.socials.youtube,
     ],
   };
 }

@@ -145,12 +145,15 @@ export function TeamSection() {
   };
 
   const FILTER_TABS = [
-    { id: "all", label: `All Experts (${teamList.length})` },
+    {
+      id: "all",
+      label: teamList.length > 0 ? `All Experts (${teamList.length})` : "All Experts",
+    },
     { id: "team-leader", label: "Leadership" },
     { id: "senior-programmer", label: "Senior Architects" },
     { id: "lead-designer", label: "UI/UX & Product" },
     { id: "junior-programmer", label: "AI & Full-Stack" },
-  ];
+  ].filter((t) => t.id === "all" || teamList.length === 0 || teamList.some((m) => m.category === t.id));
 
   const avgRating =
     teamList.length > 0

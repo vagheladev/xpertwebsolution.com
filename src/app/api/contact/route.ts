@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { executeDb, logAudit } from "@/lib/db";
+import { checkRateLimit } from "@/lib/rate-limiter";
 import { sendContactInquiryEmail } from "@/lib/mailer";
 import { recordConversionEvent } from "@/lib/seo-analytics";
 
@@ -13,12 +14,36 @@ const contactSchema = z.object({
   timeline: z.string().optional(),
   budget: z.string().optional(),
   message: z.string().min(10, "Please provide brief details regarding your project requirements."),
+  website_url: z.string().optional(),
+  consentAccepted: z.boolean().optional(),
 });
 
 export async function POST(request: Request) {
   try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+      request.headers.get("x-real-ip") ||
+      "127.0.0.1";
+
+    const rateCheck = checkRateLimit(ip, 5, 10 * 60 * 1000);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { success: false, message: "Too many inquiry requests. Please wait a few minutes and try again." },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
     const validatedData = contactSchema.parse(body);
+
+    // Honeypot bot check: silently succeed without saving/emailing
+    if (validatedData.website_url && validatedData.website_url.trim().length > 0) {
+      return NextResponse.json({
+        success: true,
+        message: "Thank you for contacting Xpert Web Solution.",
+        inquiryId: "XWS-BOT",
+      });
+    }
 
     const inquiryId = "XWS-" + Math.floor(100000 + Math.random() * 900000);
 

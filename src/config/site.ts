@@ -1,0 +1,27 @@
+export const SITE_CONFIG = {
+  name: "Xpert Web Solution",
+  legalName: "XPERT WEB SOLUTION",
+  tagline: "Smart Web & AI Innovation",
+  url: "https://www.xpertwebsolution.com",
+  address: "505 - Valam Hub, Near Kapurai Chowkdi, Vadodara, Gujarat, India",
+  streetAddress: "505 - Valam Hub, Near Kapurai Chowkdi",
+  addressLocality: "Vadodara",
+  addressRegion: "Gujarat",
+  postalCode: "390024",
+  addressCountry: "IN",
+  phone: "+91 84888 99089",
+  phoneRaw: "+918488899089",
+  whatsappNumber: "918488899089",
+  whatsappUrl:
+    "https://wa.me/918488899089?text=Hello%20Xpert%20Web%20Solution%20Support",
+  email: "dev@xpertwebsolution.com",
+  workingHours: "Monday – Saturday: 9:00 AM – 7:00 PM IST",
+  socials: {
+    linkedin: "https://www.linkedin.com/in/xpert-web-solution-inc-52373184/",
+    github: "https://github.com/vagheladev",
+    youtube: "https://www.youtube.com/channel/UCp2gtyV2a5kO1-Q03a-G-3w",
+    twitter: "https://twitter.com/xpert_web",
+    facebook: "https://www.facebook.com/xpertws/",
+    instagram: "https://www.instagram.com/xpertwebsolution/",
+  },
+} as const;

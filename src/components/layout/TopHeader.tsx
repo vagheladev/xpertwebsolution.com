@@ -17,6 +17,7 @@ import {
   Globe,
   ChevronDown,
 } from "lucide-react";
+import { SITE_CONFIG } from "@/config/site";
 import { COMPANY_INFO } from "@/data/company";
 import { usePortal } from "@/context/PortalContext";
 import { useLanguage } from "@/context/LanguageContext";
@@ -48,10 +49,10 @@ export function TopHeader() {
   }, []);
 
   const [headerInfo, setHeaderInfo] = useState({
-    phone: COMPANY_INFO.contactNumberDisplay,
-    phoneRaw: COMPANY_INFO.contactNumber,
-    email: COMPANY_INFO.email,
-    whatsappUrl: "https://wa.me/919429465636?text=Hello%20Xpert%20Web%20Solution%20Support",
+    phone: SITE_CONFIG.phone,
+    phoneRaw: SITE_CONFIG.phoneRaw,
+    email: SITE_CONFIG.email,
+    whatsappUrl: SITE_CONFIG.whatsappUrl,
     skype: COMPANY_INFO.skype || "vagheladev",
   });
 
@@ -61,16 +62,11 @@ export function TopHeader() {
       .then((data) => {
         if (data.success && data.settings) {
           const s = data.settings;
-          const rawWa = s.company_whatsapp || s.social_whatsapp || "919429465636";
-          const cleanWa = rawWa.startsWith("http")
-            ? rawWa
-            : `https://wa.me/${rawWa.replace(/[^\d]/g, "")}?text=Hello%20Xpert%20Web%20Solution%20Support`;
-
           setHeaderInfo((prev) => ({
-            phone: s.company_phone || prev.phone,
-            phoneRaw: s.company_phone?.replace(/[^\d+]/g, "") || prev.phoneRaw,
-            email: s.company_email || prev.email,
-            whatsappUrl: cleanWa,
+            phone: SITE_CONFIG.phone,
+            phoneRaw: SITE_CONFIG.phoneRaw,
+            email: s.company_email || SITE_CONFIG.email,
+            whatsappUrl: SITE_CONFIG.whatsappUrl,
             skype: s.social_skype || prev.skype,
           }));
         }

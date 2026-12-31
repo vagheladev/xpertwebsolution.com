@@ -1,31 +1,28 @@
 import { CompanyInfo } from "@/types";
+import { SITE_CONFIG } from "@/config/site";
 
 export const COMPANY_INFO: CompanyInfo = {
-  name: "Xpert Web Solution",
-  tagline: "Smart Web & AI Innovation",
-  website: "https://www.xpertwebsolution.com",
-  contactNumber: "+918488899089",
-  contactNumberDisplay: "+91 84888 99089",
-  secondaryPhone: "+91-927-682-4095",
-  usPhone: "+1-(306) 713-1506",
-  hrPhone: "+91-706-930-3261",
-  email: "dev@xpertwebsolution.com",
-  salesEmail: "sales@xpertwebsolution.com",
-  hrEmail: "hr@xpertwebsolution.com",
+  name: SITE_CONFIG.name,
+  tagline: SITE_CONFIG.tagline,
+  website: SITE_CONFIG.url,
+  contactNumber: SITE_CONFIG.phoneRaw,
+  contactNumberDisplay: SITE_CONFIG.phone,
+  email: SITE_CONFIG.email,
+  salesEmail: SITE_CONFIG.email,
   skype: "vagheladev",
-  whatsappNumber: "918488899089",
-  whatsappUrl: "https://wa.me/918488899089?text=Hello%20Xpert%20Web%20Solution%20Support",
-  location: "505, 5th Floor, Global Tech Park, New Delhi, India / Global Remote",
-  address: "505, 5th Floor, Global Tech Park, New Delhi, India",
-  workingHours: "Monday – Saturday: 9:00 AM – 7:00 PM IST",
+  whatsappNumber: SITE_CONFIG.whatsappNumber,
+  whatsappUrl: SITE_CONFIG.whatsappUrl,
+  location: SITE_CONFIG.address,
+  address: SITE_CONFIG.address,
+  workingHours: SITE_CONFIG.workingHours,
   socials: {
-    facebook: "https://www.facebook.com/xpertws/",
-    twitter: "https://twitter.com/xpert_web",
-    linkedin: "https://www.linkedin.com/in/xpert-web-solution-inc-52373184/",
-    instagram: "https://www.instagram.com/xpertwebsolution/",
-    youtube: "https://www.youtube.com/channel/UCp2gtyV2a5kO1-Q03a-G-3w",
+    facebook: SITE_CONFIG.socials.facebook,
+    twitter: SITE_CONFIG.socials.twitter,
+    linkedin: SITE_CONFIG.socials.linkedin,
+    instagram: SITE_CONFIG.socials.instagram,
+    youtube: SITE_CONFIG.socials.youtube,
     skype: "skype:vagheladev?chat",
-    github: "https://github.com",
+    github: SITE_CONFIG.socials.github,
   },
 };
 
@@ -33,7 +30,7 @@ export const CORE_VALUES = [
   {
     title: "Architectural Rigor",
     description:
-      "We design systems from first principles with modularity, low technical debt, and predictable scalability at their core.",
+      "We design systems from first principles with modularity, maintainable Next.js & TypeScript architecture, and predictable scalability.",
     icon: "ShieldCheck",
   },
   {

@@ -6,7 +6,7 @@ import { PortalProvider } from "@/context/PortalContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AiBackground } from "@/components/ui/AiBackground";
 import { GoogleAnalytics } from "@/components/seo/GoogleAnalytics";
-import { generateOrganizationSchema, generateWebSiteSchema, JsonLd } from "@/lib/seo-schema";
+import { generateOrganizationSchema, generateLocalBusinessSchema, generateWebSiteSchema, JsonLd } from "@/lib/seo-schema";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.xpertwebsolution.com"),
@@ -102,6 +102,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const jsonLdOrg = generateOrganizationSchema();
+  const jsonLdLocalBiz = generateLocalBusinessSchema();
   const jsonLdWebSite = generateWebSiteSchema();
 
   return (
@@ -112,6 +113,7 @@ export default function RootLayout({
         <link rel="alternate" hrefLang="hi" href="https://www.xpertwebsolution.com/hi" />
         <link rel="alternate" hrefLang="gu" href="https://www.xpertwebsolution.com/gu" />
         <JsonLd data={jsonLdOrg} />
+        <JsonLd data={jsonLdLocalBiz} />
         <JsonLd data={jsonLdWebSite} />
       </head>
       <body className="bg-[#050814] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-blue-600/30 selection:text-white relative overflow-x-hidden">

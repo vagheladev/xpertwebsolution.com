@@ -387,13 +387,13 @@ export default function AdminDashboardPage() {
 
   // Mobile Numbers with Person Names
   const [phone1Person, setPhone1Person] = useState("Dharmendrasinh Vaghela (Founder & CEO)");
-  const [phone1Number, setPhone1Number] = useState("+91 94294 65636");
+  const [phone1Number, setPhone1Number] = useState("+91 84888 99089");
   const [phone2Person, setPhone2Person] = useState("Technical Support Desk & Operations");
   const [phone2Number, setPhone2Number] = useState("+91 84888 99089");
   const [phoneHrPerson, setPhoneHrPerson] = useState("HR & Talent Acquisition Lead");
   const [phoneHrNumber, setPhoneHrNumber] = useState("+91 70693 03261");
   const [phoneWaPerson, setPhoneWaPerson] = useState("Instant WhatsApp Engineering Support");
-  const [phoneWaNumber, setPhoneWaNumber] = useState("+91 94294 65636");
+  const [phoneWaNumber, setPhoneWaNumber] = useState("+91 84888 99089");
 
   // Dynamic Extra Mobile Contacts List
   const [extraMobileContacts, setExtraMobileContacts] = useState<MobileContactItem[]>([
@@ -417,7 +417,7 @@ export default function AdminDashboardPage() {
   const [socialLinkedin, setSocialLinkedin] = useState("https://www.linkedin.com/in/xpert-web-solution-inc-52373184/");
   const [socialTwitter, setSocialTwitter] = useState("https://twitter.com/xpert_web");
   const [socialYoutube, setSocialYoutube] = useState("https://www.youtube.com/channel/UCp2gtyV2a5kO1-Q03a-G-3w");
-  const [socialWhatsapp, setSocialWhatsapp] = useState("https://wa.me/919429465636?text=Hello%20Xpert%20Web%20Solution%20Support");
+  const [socialWhatsapp, setSocialWhatsapp] = useState("https://wa.me/918488899089?text=Hello%20Xpert%20Web%20Solution%20Support");
   const [socialGithub, setSocialGithub] = useState("https://github.com/xpertwebsolution");
   const [socialSkype, setSocialSkype] = useState("skype:vagheladev?chat");
 
@@ -7088,7 +7088,7 @@ export default function AdminDashboardPage() {
                         value={editAdminMobile}
                         onChange={(e) => setEditAdminMobile(e.target.value)}
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500"
-                        placeholder="+91 94294 65636"
+                        placeholder="+91 84888 99089"
                       />
                     </div>
 
@@ -8372,7 +8372,7 @@ export default function AdminDashboardPage() {
                           value={phone1Number}
                           onChange={(e) => setPhone1Number(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="+91 94294 65636"
+                          placeholder="+91 84888 99089"
                         />
                       </div>
                     </div>
@@ -8483,7 +8483,7 @@ export default function AdminDashboardPage() {
                           value={phoneWaNumber}
                           onChange={(e) => setPhoneWaNumber(e.target.value)}
                           className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500 bg-white"
-                          placeholder="+91 94294 65636"
+                          placeholder="+91 84888 99089"
                         />
                       </div>
                     </div>
@@ -8771,7 +8771,7 @@ export default function AdminDashboardPage() {
                         type="text"
                         value={socialWhatsapp}
                         onChange={(e) => setSocialWhatsapp(e.target.value)}
-                        placeholder="https://wa.me/919429465636?text=Hello"
+                        placeholder="https://wa.me/918488899089?text=Hello"
                         className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500 bg-white"
                       />
                     </div>

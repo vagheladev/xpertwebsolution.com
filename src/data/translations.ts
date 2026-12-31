@@ -157,7 +157,7 @@ export const translations: Record<Language, Translations> = {
       badge: "Autonomous Intelligence",
       title: "AI Development & Agentic AI Solutions",
       subtitle:
-        "Move beyond generic AI marketing into real-world autonomous intelligence. We build custom multi-agent swarms, secure private RAG systems, and self-healing business automations.",
+        "Move beyond generic AI marketing into practical, production-grade AI systems. We build source-grounded RAG knowledge bases, maintainable Next.js & TypeScript platforms, and automated business workflows with error monitoring.",
       explorePillars: "Explore All 8 AI Pillars",
       consultBtn: "Book AI Strategy Session",
     },

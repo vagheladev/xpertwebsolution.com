@@ -618,16 +618,16 @@ export const AI_SOLUTIONS_PAGES: AiSolutionPillar[] = [
     badge: "Zero-Hallucination Retrieval",
     metaTitle: "Enterprise RAG Applications | Hybrid Vector Search & Grounded AI",
     metaDescription:
-      "Build zero-hallucination Enterprise RAG systems combining pgvector semantic search, BM25 lexical matching, cross-encoder re-ranking, and clickable source citations.",
+      "Build source-grounded Enterprise RAG systems combining pgvector semantic search, BM25 lexical matching, cross-encoder re-ranking, and clickable source citations.",
     focusKeyword: "Enterprise RAG Applications",
     secondaryKeywords: [
       "Retrieval Augmented Generation",
       "Hybrid Vector Search pgvector",
-      "Zero Hallucination Enterprise AI",
+      "Source-Grounded Enterprise AI",
       "Private Knowledge Base AI",
       "Semantic Document Search",
     ],
-    headline: "Enterprise RAG Applications Built for Zero-Hallucination Truth",
+    headline: "Enterprise RAG Applications Built for Source-Grounded Accuracy",
     subheadline:
       "Turn thousands of PDFs, SOPs, legal contracts, and internal wikis into a mathematically grounded knowledge engine with line-level source citations and strict RBAC.",
     overview:
@@ -904,14 +904,14 @@ export const AI_SOLUTIONS_PAGES: AiSolutionPillar[] = [
     badge: "Event-Driven Autonomous Pipelines",
     metaTitle: "Intelligent Workflow Automation | AI Business Process Orchestration",
     metaDescription:
-      "Connect your ERP, CRM, WhatsApp, payment gateways, and warehouse systems into self-healing AI-powered event-driven workflows that eliminate manual handoffs.",
+      "Connect your ERP, CRM, WhatsApp, payment gateways, and warehouse systems into resilient, automated AI-powered workflows that eliminate manual handoffs.",
     focusKeyword: "Intelligent Workflow Automation",
     secondaryKeywords: [
       "AI Business Process Automation",
       "Event-Driven AI Workflows",
       "CRM & ERP Automation",
       "LLM Process Orchestration",
-      "Self-Healing Enterprise Pipelines",
+      "Automated Error Monitoring & Recovery",
     ],
     headline: "Intelligent Workflow Automation for End-to-End Business Velocity",
     subheadline:
@@ -955,7 +955,7 @@ export const AI_SOLUTIONS_PAGES: AiSolutionPillar[] = [
         icon: "GitBranch",
       },
       {
-        title: "Self-Healing Error Recovery",
+        title: "Automated Error Monitoring & Recovery",
         description: "Detects transient API rate limits or schema mismatches, applies fallback rules, and alerts ops only when needed.",
         icon: "ShieldCheck",
       },
