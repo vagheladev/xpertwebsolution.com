@@ -191,9 +191,9 @@ export function ExecutiveOverviewDashboard({
           <h2 className="text-2xl font-black text-black tracking-tight">
             30-Second Business & Digital Growth Overview
           </h2>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-slate-600">
             Live verified metrics from your CRM, Projects, Billing, Website Audits, and Search integrations. Last refreshed:{" "}
-            <span className="text-cyan-300 font-semibold">{formatUpdated(data?.generated_at)}</span>
+            <span className="text-cyan-700 font-semibold">{formatUpdated(data?.generated_at)}</span>
           </p>
         </div>
 
@@ -209,8 +209,8 @@ export function ExecutiveOverviewDashboard({
               onClick={() => setRange(opt.id as any)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all ${
                 range === opt.id
-                  ? "bg-blue-600 text-black shadow-lg shadow-blue-500/25"
-                  : "bg-slate-900 border border-slate-700 text-slate-300 hover:text-black"
+                  ? "bg-blue-600 text-white shadow-lg shadow-blue-500/25"
+                  : "bg-slate-100 border border-slate-300 text-slate-700 hover:text-slate-900"
               }`}
             >
               {opt.label}
@@ -237,31 +237,31 @@ export function ExecutiveOverviewDashboard({
       {exec30 && (
         <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="p-5 rounded-2xl bg-emerald-950/30 border border-emerald-500/30 space-y-1.5">
-            <div className="text-xs font-bold text-emerald-400 uppercase tracking-wider">1. What is working well?</div>
-            <p className="text-xs text-slate-200 leading-relaxed">{exec30.working_well}</p>
+            <div className="text-xs font-bold text-emerald-700 uppercase tracking-wider">1. What is working well?</div>
+            <p className="text-xs text-slate-700 leading-relaxed">{exec30.working_well}</p>
           </div>
           <div className="p-5 rounded-2xl bg-amber-950/30 border border-amber-500/30 space-y-1.5">
-            <div className="text-xs font-bold text-amber-300 uppercase tracking-wider">2. What needs attention?</div>
-            <p className="text-xs text-slate-200 leading-relaxed">{exec30.needs_attention}</p>
+            <div className="text-xs font-bold text-amber-700 uppercase tracking-wider">2. What needs attention?</div>
+            <p className="text-xs text-slate-700 leading-relaxed">{exec30.needs_attention}</p>
           </div>
           <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-            <div className="text-xs font-bold text-cyan-300 uppercase tracking-wider">3. Changed since last report</div>
-            <p className="text-xs text-slate-200 leading-relaxed">{exec30.changed_since_last_report}</p>
+            <div className="text-xs font-bold text-cyan-700 uppercase tracking-wider">3. Changed since last report</div>
+            <p className="text-xs text-slate-700 leading-relaxed">{exec30.changed_since_last_report}</p>
           </div>
           <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-            <div className="text-xs font-bold text-blue-300 uppercase tracking-wider">4. Next recommended action</div>
-            <p className="text-xs text-slate-200 leading-relaxed">{exec30.recommended_next_action}</p>
+            <div className="text-xs font-bold text-blue-700 uppercase tracking-wider">4. Next recommended action</div>
+            <p className="text-xs text-slate-700 leading-relaxed">{exec30.recommended_next_action}</p>
           </div>
           <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-            <div className="text-xs font-bold text-indigo-300 uppercase tracking-wider">5. Completed by AI Agent</div>
-            <p className="text-xs text-slate-200">
+            <div className="text-xs font-bold text-indigo-700 uppercase tracking-wider">5. Completed by AI Agent</div>
+            <p className="text-xs text-slate-700">
               <span className="text-xl font-black text-black mr-1.5">{exec30.ai_completed_count}</span>
               published articles, social posts & verified SEO improvements.
             </p>
           </div>
           <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-1.5">
-            <div className="text-xs font-bold text-rose-300 uppercase tracking-wider">6. Waiting for human approval</div>
-            <p className="text-xs text-slate-200">
+            <div className="text-xs font-bold text-rose-700 uppercase tracking-wider">6. Waiting for human approval</div>
+            <p className="text-xs text-slate-700">
               <span className="text-xl font-black text-black mr-1.5">{exec30.human_approval_count}</span>
               draft articles, scheduled posts & AI recommendations awaiting your review.
             </p>
