@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryDb, executeDb, logAudit } from "@/lib/db";
-import { sendMailWithFailover } from "@/lib/mailer";
+import { sendMailWithFailover, buildBrandedEmailTemplate } from "@/lib/mailer";
 import {
   ensureHrSchema,
   extractResumeDetails,
@@ -17,31 +17,16 @@ function wrapHrEmailHtml(params: {
   accentColor: string;
   bodyHtml: string;
 }) {
-  return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>${params.heading}</title></head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background:#f8fafc; margin:0; padding:24px; color:#1e293b;">
-  <div style="max-width:640px; margin:0; background:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,0.06); border:1px solid #cbd5e1;">
-    <div style="background:#ffffff; border-top:4px solid #1d4ed8; border-bottom:1px solid #e2e8f0; padding:24px 32px; color:#0f172a;">
-      <div style="margin-bottom:12px;">
-        <img src="https://www.xpertwebsolution.com/logo.png" alt="Xpert Web Solution" style="height:30px; width:auto; display:block;" />
+  return buildBrandedEmailTemplate({
+    title: params.heading,
+    subtitle: params.badge,
+    badgeText: params.badge,
+    bodyHtml: `
+      <div style="font-size:14px; line-height:1.7; color:#1e293b; text-align:left;">
+        ${params.bodyHtml}
       </div>
-      <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1.2px; color:#1d4ed8;">
-        ${params.badge}
-      </div>
-      <h2 style="font-size:21px; font-weight:800; margin:6px 0 0; color:#0f172a;">${params.heading}</h2>
-    </div>
-    <div style="padding:28px 32px; font-size:14px; line-height:1.65; color:#334155;">
-      ${params.bodyHtml}
-    </div>
-    <div style="background:#f8fafc; border-top:1px solid #e2e8f0; padding:18px 32px; font-size:11px; color:#64748b; text-align:center;">
-      <p style="margin:0; font-weight:700; color:#0f172a;">${COMPANY_INFO.name}</p>
-      <p style="margin:3px 0 0;">505 - Valam Hub, Near Kapurai Chowkdi, NH-8, Vadodara - 390024, Gujarat, India</p>
-      <p style="margin:4px 0 0;"><a href="https://www.xpertwebsolution.com" style="color:#2563eb; text-decoration:none;">www.xpertwebsolution.com</a> &bull; Phone: +91 84888 99089</p>
-    </div>
-  </div>
-</body>
-</html>`;
+    `,
+  });
 }
 
 export async function GET(request: NextRequest) {
