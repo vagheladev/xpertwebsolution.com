@@ -303,9 +303,9 @@ export async function GET(req: NextRequest) {
       for (const c of savedContacts) add(c.full_name, c.email, c.phone, c.source || "saved");
 
       const occContacts: any[] = await queryDb(
-        `SELECT full_name, email, phone FROM occasion_contacts WHERE status = 'active' AND email IS NOT NULL`
+        `SELECT full_name, email, mobile FROM occasion_contacts WHERE status = 'active' AND email IS NOT NULL`
       );
-      for (const c of occContacts) add(c.full_name, c.email, c.phone, "occasion_directory");
+      for (const c of occContacts) add(c.full_name, c.email, c.mobile, "occasion_directory");
 
       const teamContacts: any[] = await queryDb(
         `SELECT first_name, last_name, email, mobile FROM users WHERE status = 'active' AND email IS NOT NULL`
