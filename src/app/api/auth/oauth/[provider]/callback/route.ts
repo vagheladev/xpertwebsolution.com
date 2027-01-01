@@ -28,9 +28,13 @@ export async function GET(
   const rawState = searchParams.get("state") || "";
 
   let connectUserId: number | null = null;
+  let stateRedirectUri = "";
   try {
     const decoded = JSON.parse(Buffer.from(rawState, "base64url").toString("utf8"));
     if (decoded?.connectUserId) connectUserId = Number(decoded.connectUserId) || null;
+    if (decoded?.redirectUri && String(decoded.redirectUri).startsWith(origin)) {
+      stateRedirectUri = String(decoded.redirectUri);
+    }
   } catch {}
 
   if (errorParam || !code) {
@@ -49,7 +53,7 @@ export async function GET(
       );
     }
 
-    const redirectUri = `${origin}/api/auth/oauth/${typedProvider}/callback`;
+    const redirectUri = stateRedirectUri || `${origin}/api/auth/oauth/${typedProvider}/callback`;
 
     let accessToken = "";
     let refreshToken: string | null = null;

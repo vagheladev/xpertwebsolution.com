@@ -7,6 +7,7 @@ export interface OAuthProviderConfig {
   clientId: string;
   clientSecret: string;
   configured: boolean;
+  usingFallbackGsc?: boolean;
 }
 
 export async function ensureOAuthSchema() {
@@ -92,6 +93,7 @@ export async function getOAuthConfig(provider: OAuthProvider): Promise<OAuthProv
   const cfg = keysMap[provider];
   let clientId = cfg.envId;
   let clientSecret = cfg.envSecret;
+  let usingFallbackGsc = false;
 
   try {
     const rows: any[] = await queryDb(
@@ -116,6 +118,7 @@ export async function getOAuthConfig(provider: OAuthProvider): Promise<OAuthProv
             clientSecret = decryptSeoToken(seoRows[0].client_secret_encrypted) || "";
           } catch {}
         }
+        if (clientId && clientSecret) usingFallbackGsc = true;
       }
     }
   } catch {}
@@ -125,6 +128,7 @@ export async function getOAuthConfig(provider: OAuthProvider): Promise<OAuthProv
     clientId,
     clientSecret,
     configured: Boolean(clientId && clientSecret),
+    usingFallbackGsc,
   };
 }
 

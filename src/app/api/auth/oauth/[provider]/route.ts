@@ -33,9 +33,14 @@ export async function GET(
     );
   }
 
-  const redirectUri = `${origin}/api/auth/oauth/${typedProvider}/callback`;
+  const redirectUri =
+    typedProvider === "google" && cfg.usingFallbackGsc
+      ? `${origin}/api/seo/integrations/google/callback`
+      : `${origin}/api/auth/oauth/${typedProvider}/callback`;
   const statePayload = JSON.stringify({
     provider: typedProvider,
+    flow: "user_login",
+    redirectUri,
     connectUserId: connectUserId || null,
     nonce: Math.random().toString(36).slice(2, 10),
   });

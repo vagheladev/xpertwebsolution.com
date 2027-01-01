@@ -221,9 +221,9 @@ export async function GET(req: NextRequest) {
     let assignedProjects: any[] = [];
     if (hasModule("projects")) {
       assignedProjects = isAdmin
-        ? await queryDb(`SELECT id, name, client_name, status, deadline, created_at FROM projects ORDER BY id DESC LIMIT 50`)
+        ? await queryDb(`SELECT id, title AS name, client_name, status, end_date AS deadline, created_at FROM projects ORDER BY id DESC LIMIT 50`)
         : await queryDb(
-            `SELECT p.id, p.name, p.client_name, p.status, p.deadline, pa.role_in_project
+            `SELECT p.id, p.title AS name, p.client_name, p.status, p.end_date AS deadline, pa.role_in_project
              FROM projects p
              INNER JOIN project_assignments pa ON pa.project_id = p.id
              WHERE pa.user_id = ?
@@ -236,12 +236,12 @@ export async function GET(req: NextRequest) {
     if (hasModule("tasks")) {
       assignedTasks = isAdmin
         ? await queryDb(
-            `SELECT t.id, t.title, t.description, t.priority, t.status, t.due_date, t.assigned_name, p.name AS project_name
+            `SELECT t.id, t.title, t.description, t.priority, t.status, t.due_date, t.assigned_name, p.title AS project_name
              FROM tasks t LEFT JOIN projects p ON p.id = t.project_id
              ORDER BY t.id DESC LIMIT 60`
           )
         : await queryDb(
-            `SELECT t.id, t.title, t.description, t.priority, t.status, t.due_date, t.assigned_name, p.name AS project_name
+            `SELECT t.id, t.title, t.description, t.priority, t.status, t.due_date, t.assigned_name, p.title AS project_name
              FROM tasks t LEFT JOIN projects p ON p.id = t.project_id
              WHERE t.assigned_to = ?
              ORDER BY t.id DESC`,
@@ -253,12 +253,12 @@ export async function GET(req: NextRequest) {
     if (hasModule("project_files") || hasModule("documents")) {
       documents = isAdmin
         ? await queryDb(
-            `SELECT pf.id, pf.title, pf.person_name, pf.file_date, pf.file_group, pf.original_name, pf.file_path, pf.file_size, pf.notes, p.name AS project_name
+            `SELECT pf.id, pf.title, pf.person_name, pf.file_date, pf.file_group, pf.original_name, pf.file_path, pf.file_size, pf.notes, p.title AS project_name
              FROM project_files pf LEFT JOIN projects p ON p.id = pf.project_id
              ORDER BY pf.id DESC LIMIT 60`
           )
         : await queryDb(
-            `SELECT pf.id, pf.title, pf.person_name, pf.file_date, pf.file_group, pf.original_name, pf.file_path, pf.file_size, pf.notes, p.name AS project_name
+            `SELECT pf.id, pf.title, pf.person_name, pf.file_date, pf.file_group, pf.original_name, pf.file_path, pf.file_size, pf.notes, p.title AS project_name
              FROM project_files pf
              LEFT JOIN projects p ON p.id = pf.project_id
              LEFT JOIN project_assignments pa ON pa.project_id = pf.project_id AND pa.user_id = ?
