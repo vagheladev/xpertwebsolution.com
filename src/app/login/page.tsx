@@ -56,6 +56,30 @@ function LoginFormContent() {
   React.useEffect(() => {
     setIsMounted(true);
     const reason = searchParams.get("reason");
+    const oauthError = searchParams.get("oauth_error");
+    const oauthToken = searchParams.get("oauth_token");
+    if (oauthError) {
+      setErrorMsg(oauthError);
+    }
+    if (oauthToken) {
+      setLoading(true);
+      fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "oauth-complete", token: oauthToken }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.success && data.user) {
+            setCurrentUser(data.user);
+            router.replace(data.user.role === "admin" ? "/admin" : "/dashboard");
+          } else {
+            setErrorMsg(data.message || "Social sign-in failed.");
+          }
+        })
+        .catch((err) => setErrorMsg(err.message || "Social sign-in failed."))
+        .finally(() => setLoading(false));
+    }
     if (reason === "timeout") {
       setErrorMsg("Your session expired after 10 minutes of inactivity. Enter your password to continue.");
     } else if (reason === "locked") {
@@ -117,12 +141,7 @@ function LoginFormContent() {
           setSuccessMsg(data.message || "A 6-digit verification code has been sent to your email. Please enter it below.");
         } else if (data.user) {
           setCurrentUser(data.user);
-          const hasModules = Array.isArray(data.user.permissions?.modules) && data.user.permissions.modules.length > 0;
-          if (data.user.role === "admin" || data.user.role === "employee" || hasModules) {
-            router.push("/admin");
-          } else {
-            router.push("/dashboard");
-          }
+          router.push(data.user.role === "admin" ? "/admin" : "/dashboard");
         }
       } else {
         setErrorMsg(data.message || "Invalid credentials.");
@@ -153,12 +172,7 @@ function LoginFormContent() {
       const data = await res.json();
       if (res.ok && data.success && data.user) {
         setCurrentUser(data.user);
-        const hasModules = Array.isArray(data.user.permissions?.modules) && data.user.permissions.modules.length > 0;
-        if (data.user.role === "admin" || data.user.role === "employee" || hasModules) {
-          router.push("/admin");
-        } else {
-          router.push("/dashboard");
-        }
+        router.push(data.user.role === "admin" ? "/admin" : "/dashboard");
       } else {
         setErrorMsg(data.message || "Invalid or expired OTP code.");
       }
@@ -532,6 +546,51 @@ function LoginFormContent() {
                   </>
                 )}
               </button>
+
+              {/* Social OAuth Login Options */}
+              <div className="pt-4">
+                <div className="relative flex items-center justify-center mb-4">
+                  <div className="border-t border-slate-200 w-full" />
+                  <span className="bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 shrink-0">
+                    Or continue with
+                  </span>
+                  <div className="border-t border-slate-200 w-full" />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <a
+                    href="/api/auth/oauth/google"
+                    className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 font-semibold text-xs shadow-sm transition-all"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                      <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-1.4 3.6-5.4 3.6-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2.2 12 2.2 6.6 2.2 2.2 6.6 2.2 12s4.4 9.8 9.8 9.8c5.7 0 9.4-4 9.4-9.6 0-.6-.1-1.1-.2-1.6H12z" />
+                    </svg>
+                    <span>Gmail / Google</span>
+                  </a>
+
+                  <a
+                    href="/api/auth/oauth/facebook"
+                    className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-[#1877F2]/25 bg-[#1877F2]/5 hover:bg-[#1877F2]/10 text-[#1877F2] font-semibold text-xs shadow-sm transition-all"
+                  >
+                    <svg className="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24">
+                      <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z" />
+                    </svg>
+                    <span>Facebook</span>
+                  </a>
+
+                  <a
+                    href="/api/auth/oauth/instagram"
+                    className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-pink-200 bg-gradient-to-r from-pink-50 to-amber-50 hover:from-pink-100 hover:to-amber-100 text-pink-700 font-semibold text-xs shadow-sm transition-all"
+                  >
+                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                    </svg>
+                    <span>Instagram</span>
+                  </a>
+                </div>
+              </div>
             </form>
           )}
 

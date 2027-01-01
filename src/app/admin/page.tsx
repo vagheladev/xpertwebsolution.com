@@ -3259,8 +3259,7 @@ export default function AdminDashboardPage() {
   const canAccessModule = (moduleId: string): boolean => {
     if (moduleId === "backup_restore" || moduleId === "backups_folder") return isFullAdmin;
     if (isFullAdmin) return true;
-    if (parsedUserModules.length > 0) return parsedUserModules.includes(moduleId);
-    return ["tasks", "daily_updates", "projects"].includes(moduleId);
+    return parsedUserModules.includes(moduleId);
   };
 
   const visibleSidebarGroups = sidebarGroups
@@ -10644,7 +10643,11 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setPermModules(sidebarGroups.flatMap((g) => g.items.map((i) => i.id)))
+                          setPermModules([
+                            ...sidebarGroups.flatMap((g) => g.items.map((i) => i.id)),
+                            "send_email",
+                            "contacts",
+                          ])
                         }
                         className="text-[10px] font-bold text-blue-400 hover:underline"
                       >
@@ -10660,7 +10663,11 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pr-1">
-                    {sidebarGroups.flatMap((g) => g.items).map((mod) => {
+                    {[
+                      ...sidebarGroups.flatMap((g) => g.items),
+                      { id: "send_email", label: "Send Email (User Dashboard)" },
+                      { id: "contacts", label: "All Email Contact List" },
+                    ].map((mod) => {
                       const checked = permModules.includes(mod.id);
                       return (
                         <label

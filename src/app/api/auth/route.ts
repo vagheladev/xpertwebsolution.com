@@ -19,10 +19,20 @@ async function isAdmin2faEnabled(): Promise<boolean> {
 }
 
 function buildUserAuthResponse(user: any, message = 'Authentication successful! Welcome to XWS.') {
-  let parsedPerms = { can_view: true, can_create: true, can_update: true, can_delete: true, modules: ['*'] };
+  const isAdmin = user.role === 'admin';
+  let parsedPerms: any = isAdmin
+    ? { can_view: true, can_create: true, can_update: true, can_delete: true, modules: ['*'] }
+    : { can_view: true, can_create: false, can_update: false, can_delete: false, modules: [] };
   if (user.permissions) {
     try {
-      parsedPerms = typeof user.permissions === 'string' ? JSON.parse(user.permissions) : user.permissions;
+      const p = typeof user.permissions === 'string' ? JSON.parse(user.permissions) : user.permissions;
+      if (p && typeof p === 'object') {
+        parsedPerms = {
+          ...parsedPerms,
+          ...p,
+          modules: Array.isArray(p.modules) ? p.modules : (isAdmin ? ['*'] : []),
+        };
+      }
     } catch {}
   }
 
@@ -600,6 +610,45 @@ export async function POST(req: Request) {
         success: true,
         message: 'Password changed successfully! You can now sign in with your new password.',
       });
+    }
+
+    // ==========================================
+    // 7. OAUTH ONE-TIME TOKEN EXCHANGE
+    // ==========================================
+    if (action === 'oauth-complete') {
+      const { token } = body;
+      if (!token || !String(token).startsWith('oa_')) {
+        return NextResponse.json(
+          { success: false, message: 'Invalid or missing OAuth session token.' },
+          { status: 400 }
+        );
+      }
+
+      const users: any[] = await queryDb(
+        `SELECT id, first_name, last_name, email, mobile, role, is_verified, birthdate, anniversary_date, photo_url, permissions, status
+         FROM users
+         WHERE otp = ? AND (otp_expiry IS NULL OR otp_expiry >= NOW())
+         LIMIT 1`,
+        [String(token).trim()]
+      );
+
+      if (users.length === 0) {
+        return NextResponse.json(
+          { success: false, message: 'OAuth session expired or already used. Please sign in again.' },
+          { status: 401 }
+        );
+      }
+
+      const user = users[0];
+      if (user.status === 'inactive') {
+        return NextResponse.json(
+          { success: false, message: 'This account is inactive. Please contact administrator.' },
+          { status: 403 }
+        );
+      }
+
+      await executeDb(`UPDATE users SET otp = NULL, otp_expiry = NULL, is_verified = 1 WHERE id = ?`, [user.id]);
+      return buildUserAuthResponse(user, 'Social authentication successful! Welcome to your Dashboard.');
     }
 
     return NextResponse.json({ success: false, message: 'Unknown action' }, { status: 400 });
