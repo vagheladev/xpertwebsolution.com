@@ -607,10 +607,10 @@ export function DomainManagementPanel({
 
       {/* Edit Domain & Reminder Settings Modal */}
       {editDom && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto">
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white rounded-3xl border border-slate-200 max-w-xl w-full p-6 shadow-2xl space-y-4 text-xs"
+            className="bg-white rounded-3xl border border-slate-200 max-w-4xl w-full p-5 sm:p-6 shadow-2xl space-y-4 text-xs my-auto"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h4 className="text-base font-extrabold text-slate-900">Edit Domain, Renewal &amp; Email Reminders</h4>
@@ -618,7 +618,7 @@ export function DomainManagementPanel({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Domain Name *</label>
                 <input type="text" required value={eDomainName} onChange={(e) => setEDomainName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900" />
@@ -719,8 +719,8 @@ export function DomainManagementPanel({
 
       {/* Email History Modal */}
       {emailModalDom && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[85vh] flex flex-col">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-4xl w-full p-6 shadow-2xl space-y-4 text-xs my-auto flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h4 className="text-base font-extrabold text-slate-900">
                 Email History — {emailModalDom.domain_name}
@@ -780,8 +780,8 @@ export function DomainManagementPanel({
 
       {/* View Receipt Modal */}
       {receiptModalDom && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 shadow-2xl space-y-4 text-xs max-h-[85vh] flex flex-col">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-4xl w-full p-6 shadow-2xl space-y-4 text-xs my-auto flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h4 className="text-base font-extrabold text-slate-900">
                 Renewal Invoices &amp; Receipts — {receiptModalDom.domain_name}
@@ -838,7 +838,7 @@ export function DomainManagementPanel({
 
       {/* Admin Direct Payment Modal */}
       {payDom && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -848,7 +848,7 @@ export function DomainManagementPanel({
               }
               setPayConfirmOpen(true);
             }}
-            className="bg-white rounded-3xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4 text-xs"
+            className="bg-white rounded-3xl border border-slate-200 max-w-3xl w-full p-6 shadow-2xl space-y-4 text-xs my-auto"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h4 className="text-base font-extrabold text-slate-900">Domain Renewal Payment</h4>

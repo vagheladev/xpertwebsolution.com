@@ -9136,8 +9136,8 @@ export default function AdminDashboardPage() {
 
       {/* Modal 3: View / Print Quotation formatted with Logo */}
       {viewQuotation && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-3xl bg-white text-slate-900 p-8 shadow-2xl relative my-8 animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
+          <div className="w-full max-w-4xl rounded-3xl bg-white text-slate-900 p-6 sm:p-8 shadow-2xl relative my-auto animate-in fade-in zoom-in-95">
             {/* Action Bar */}
             <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-200">
               <span className="text-xs font-mono font-bold uppercase text-blue-600">
@@ -10340,8 +10340,8 @@ export default function AdminDashboardPage() {
 
       {/* Modal 10: Add Domain & Quotation */}
       {domainModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl bg-[#090E1D] border border-slate-700 p-6 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
+          <div className="w-full max-w-3xl rounded-3xl bg-[#090E1D] border border-slate-700 p-6 shadow-2xl relative my-auto">
             <button onClick={() => setDomainModal(false)} className="absolute top-5 right-5 text-slate-400">
               <X className="w-5 h-5" />
             </button>
@@ -11487,8 +11487,8 @@ export default function AdminDashboardPage() {
 
       {/* Modal: Add or Edit Hosting Plan (Backend Database) */}
       {planModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-3xl bg-[#090E1D] border border-slate-700 p-6 sm:p-8 shadow-2xl relative my-8 animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
+          <div className="w-full max-w-5xl rounded-3xl bg-[#090E1D] border border-slate-700 p-5 sm:p-6 shadow-2xl relative my-auto animate-in fade-in zoom-in-95">
             <button
               onClick={() => setPlanModalOpen(false)}
               className="absolute top-5 right-5 text-slate-400 hover:text-black p-1 rounded-lg bg-slate-800/80 hover:bg-slate-700"
