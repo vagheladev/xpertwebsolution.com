@@ -340,6 +340,17 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
         document.cookie = "xws_session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;";
         document.cookie = "xws_auth=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;";
 
+        const currentPath = window.location.pathname || "";
+        const isProtectedPath =
+          (currentPath.startsWith("/admin") && !currentPath.startsWith("/admin/login")) ||
+          currentPath.startsWith("/daily-planner") ||
+          currentPath.startsWith("/dashboard");
+
+        // On public pages (e.g. /domain-renewal/[id]), clear expired session quietly without redirecting to login
+        if (normalizedReason !== "manual" && !isProtectedPath) {
+          return;
+        }
+
         const reasonQuery =
           normalizedReason === "timeout"
             ? "?reason=timeout"
