@@ -564,6 +564,7 @@ export default function AdminDashboardPage() {
   const [domHostingPlanId, setDomHostingPlanId] = useState("standard");
   const [domHostingPlanName, setDomHostingPlanName] = useState("Standard Plan (Cloud Hosting)");
   const [domHostingPlanPrice, setDomHostingPlanPrice] = useState("14999");
+  const [domApplyGst, setDomApplyGst] = useState<"yes" | "no">("yes");
 
   // Engineering Team Management State (xwsai_db.team_members)
   const [teamMembersList, setTeamMembersList] = useState<any[]>([]);
@@ -2467,6 +2468,8 @@ export default function AdminDashboardPage() {
         register_date: domRegisterDate,
         duration_years: domDuration,
         quotation_amount: domQuoteAmount,
+        tax_percent: domApplyGst === "yes" ? 18 : 0,
+        renewal_price: domHostingPlanId === "domain_only" ? 3500 : (3500 + (Number(domHostingPlanPrice) || 0)),
         hosting_plan_id: domHostingPlanId,
         hosting_plan_name: domHostingPlanName,
         hosting_plan_price: domHostingPlanPrice,
@@ -9192,75 +9195,99 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* Line Items Table */}
-            <table className="w-full text-left text-xs mb-6">
-              <thead>
-                <tr className="border-b-2 border-slate-300 text-slate-600 font-semibold">
-                  <th className="pb-2">Description</th>
-                  <th className="pb-2 text-center">Period</th>
-                  <th className="pb-2 text-center">Expiry Date</th>
-                  <th className="pb-2 text-right">Amount (INR)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                <tr>
-                  <td className="py-3 font-semibold text-slate-800">
-                    Domain Registration & DNS Management: <br />
-                    <span className="text-blue-600 font-mono">{viewQuotation.domain_name}</span>
-                  </td>
-                  <td className="py-3 text-center">{viewQuotation.duration_years} Year(s)</td>
-                  <td className="py-3 text-center font-mono">
-                    {new Date(viewQuotation.expiry_date).toLocaleDateString()}
-                  </td>
-                  <td className="py-3 text-right font-mono font-bold">
-                    ₹{(3500 * Number(viewQuotation.duration_years || 1)).toLocaleString()}
-                  </td>
-                </tr>
-                {viewQuotation.hosting_plan_name && viewQuotation.hosting_plan_id !== "domain_only" && (
-                  <tr>
-                    <td className="py-3 font-semibold text-slate-800">
-                      Cloud Hosting Package: <br />
-                      <span className="text-emerald-700 font-mono font-bold">{viewQuotation.hosting_plan_name}</span>
-                      <span className="text-[11px] text-slate-500 block">High-speed NVMe SSD, automated daily backups, 99.99% SLA</span>
-                    </td>
-                    <td className="py-3 text-center">{viewQuotation.duration_years} Year(s)</td>
-                    <td className="py-3 text-center font-mono">
-                      {new Date(viewQuotation.expiry_date).toLocaleDateString()}
-                    </td>
-                    <td className="py-3 text-right font-mono font-bold">
-                      ₹{(Number(viewQuotation.hosting_plan_price || 14999) * Number(viewQuotation.duration_years || 1)).toLocaleString()}
-                    </td>
-                  </tr>
-                )}
-                <tr>
-                  <td className="py-3 text-slate-600">Enterprise Cloud DNS & SSL Certificate</td>
-                  <td className="py-3 text-center">Included</td>
-                  <td className="py-3 text-center font-mono">—</td>
-                  <td className="py-3 text-right font-mono font-bold">₹0.00</td>
-                </tr>
-              </tbody>
-            </table>
+            {(() => {
+              const dur = Number(viewQuotation.duration_years || 1);
+              const isDomOnly =
+                viewQuotation.hosting_plan_id === "domain_only" ||
+                String(viewQuotation.domain_type || "").toLowerCase().includes("only domain");
+              const savedHostPrice = Number(viewQuotation.hosting_plan_price ?? 0);
+              const savedQuoteAmt = Number(viewQuotation.quotation_amount || viewQuotation.renewal_price || 3500);
+              const showHostingRow = Boolean(viewQuotation.hosting_plan_name && !isDomOnly && savedHostPrice > 0);
+              const hostingLineTotal = showHostingRow ? savedHostPrice * dur : 0;
+              const domainLineTotal = showHostingRow
+                ? Math.max(0, savedQuoteAmt - hostingLineTotal) || Number(viewQuotation.renewal_price || 3500) * dur
+                : savedQuoteAmt;
+              const subtotal = domainLineTotal + hostingLineTotal;
+              const taxPct = Number(viewQuotation.tax_percent ?? 18);
+              const gstAmt = taxPct > 0 ? Number(((subtotal * taxPct) / 100).toFixed(2)) : 0;
+              const totalPayable = Number((subtotal + gstAmt).toFixed(2));
+              return (
+                <>
+                  <table className="w-full text-left text-xs mb-6">
+                    <thead>
+                      <tr className="border-b-2 border-slate-300 text-slate-600 font-semibold">
+                        <th className="pb-2">Description</th>
+                        <th className="pb-2 text-center">Period</th>
+                        <th className="pb-2 text-center">Expiry Date</th>
+                        <th className="pb-2 text-right">Amount (INR)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      <tr>
+                        <td className="py-3 font-semibold text-slate-800">
+                          Domain Registration & DNS Management: <br />
+                          <span className="text-blue-600 font-mono">{viewQuotation.domain_name}</span>
+                        </td>
+                        <td className="py-3 text-center">{dur} Year(s)</td>
+                        <td className="py-3 text-center font-mono">
+                          {new Date(viewQuotation.expiry_date).toLocaleDateString()}
+                        </td>
+                        <td className="py-3 text-right font-mono font-bold">
+                          ₹{domainLineTotal.toLocaleString("en-IN")}
+                        </td>
+                      </tr>
+                      {showHostingRow && (
+                        <tr>
+                          <td className="py-3 font-semibold text-slate-800">
+                            Cloud Hosting Package: <br />
+                            <span className="text-emerald-700 font-mono font-bold">{viewQuotation.hosting_plan_name}</span>
+                            <span className="text-[11px] text-slate-500 block">High-speed NVMe SSD, automated daily backups, 99.99% SLA</span>
+                          </td>
+                          <td className="py-3 text-center">{dur} Year(s)</td>
+                          <td className="py-3 text-center font-mono">
+                            {new Date(viewQuotation.expiry_date).toLocaleDateString()}
+                          </td>
+                          <td className="py-3 text-right font-mono font-bold">
+                            ₹{hostingLineTotal.toLocaleString("en-IN")}
+                          </td>
+                        </tr>
+                      )}
+                      <tr>
+                        <td className="py-3 text-slate-600">Enterprise Cloud DNS & SSL Certificate</td>
+                        <td className="py-3 text-center">Included</td>
+                        <td className="py-3 text-center font-mono">—</td>
+                        <td className="py-3 text-right font-mono font-bold">₹0.00</td>
+                      </tr>
+                    </tbody>
+                  </table>
 
-            {/* Total Block */}
-            <div className="flex justify-end mb-8">
-              <div className="w-64 space-y-1.5 text-xs text-slate-700">
-                <div className="flex justify-between">
-                  <span>Subtotal:</span>
-                  <span className="font-mono">₹{Number(viewQuotation.quotation_amount || 3500).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>GST (18%):</span>
-                  <span className="font-mono">
-                    ₹{(Number(viewQuotation.quotation_amount || 3500) * 0.18).toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between font-bold text-sm text-slate-900 pt-2 border-t border-slate-300">
-                  <span>Total Payable:</span>
-                  <span className="font-mono text-blue-600">
-                    ₹{(Number(viewQuotation.quotation_amount || 3500) * 1.18).toLocaleString()}
-                  </span>
-                </div>
-              </div>
-            </div>
+                  {/* Total Block */}
+                  <div className="flex justify-end mb-8">
+                    <div className="w-64 space-y-1.5 text-xs text-slate-700">
+                      <div className="flex justify-between">
+                        <span>Subtotal:</span>
+                        <span className="font-mono">₹{subtotal.toLocaleString("en-IN")}</span>
+                      </div>
+                      {taxPct > 0 ? (
+                        <div className="flex justify-between">
+                          <span>GST ({taxPct}%):</span>
+                          <span className="font-mono">₹{gstAmt.toLocaleString("en-IN")}</span>
+                        </div>
+                      ) : (
+                        <div className="flex justify-between text-slate-500">
+                          <span>GST:</span>
+                          <span className="font-mono">Not Applicable (0%)</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-bold text-sm text-slate-900 pt-2 border-t border-slate-300">
+                        <span>Total Payable:</span>
+                        <span className="font-mono text-blue-600">₹{totalPayable.toLocaleString("en-IN")}</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
 
             {/* Terms */}
             <div className="pt-4 border-t border-slate-200 text-[10px] text-slate-500 space-y-1">
@@ -10369,48 +10396,48 @@ export default function AdminDashboardPage() {
                   onChange={(e) => {
                     const id = e.target.value;
                     setDomHostingPlanId(id);
+                    const dur = Number(domDuration) || 1;
                     if (id === "domain_only") {
                       setDomHostingPlanName("Domain Registration Only");
                       setDomHostingPlanPrice("0");
-                      const dur = Number(domDuration) || 1;
                       setDomQuoteAmount(String(3500 * dur));
                       return;
                     }
                     const found = hostingPlansList.find((p) => p.plan_id === id);
                     if (found) {
+                      const planPrice = Number(found.price_annual ?? found.price ?? 0) || 0;
                       setDomHostingPlanName(found.name);
-                      setDomHostingPlanPrice(String(found.price_annual));
-                      const dur = Number(domDuration) || 1;
-                      const total = (3500 + Number(found.price_annual)) * dur;
-                      setDomQuoteAmount(String(total));
+                      setDomHostingPlanPrice(String(planPrice));
+                      setDomQuoteAmount(String((3500 + planPrice) * dur));
                     } else {
                       let name = "Standard Plan (Cloud Hosting)";
-                      let price = "14999";
+                      let price = 14999;
                       if (id === "basic") {
                         name = "Starter NVMe Cloud Hosting";
-                        price = "12999";
+                        price = 12999;
                       } else if (id === "premium") {
                         name = "Enterprise Cloud + DB Hosting";
-                        price = "19999";
+                        price = 19999;
                       } else if (id === "reseller") {
                         name = "Reseller Multi-CPanel Cloud";
-                        price = "24999";
+                        price = 24999;
                       }
                       setDomHostingPlanName(name);
-                      setDomHostingPlanPrice(price);
-                      const dur = Number(domDuration) || 1;
-                      const total = (3500 + Number(price)) * dur;
-                      setDomQuoteAmount(String(total));
+                      setDomHostingPlanPrice(String(price));
+                      setDomQuoteAmount(String((3500 + price) * dur));
                     }
                   }}
                   className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-black"
                 >
                   {hostingPlansList && hostingPlansList.length > 0 ? (
-                    hostingPlansList.map((plan) => (
-                      <option key={plan.plan_id} value={plan.plan_id}>
-                        {plan.name} — ₹{Number(plan.price_annual).toLocaleString()}/yr ({plan.storage || "Storage"}, {plan.databases_count || "DB"}, {plan.ssl_cdn_feature || "SSL"})
-                      </option>
-                    ))
+                    hostingPlansList.map((plan) => {
+                      const pAmt = Number(plan.price_annual ?? plan.price ?? 0) || 0;
+                      return (
+                        <option key={plan.plan_id} value={plan.plan_id}>
+                          {plan.name} — ₹{pAmt.toLocaleString("en-IN")}/yr ({plan.storage || "Storage"}, {plan.databases_count || "DB"}, {plan.ssl_cdn_feature || "SSL"})
+                        </option>
+                      );
+                    })
                   ) : (
                     <>
                       <option value="standard">Standard Plan (Cloud Hosting) — ₹14,999/yr (50GB NVMe, Unlimited DB, Free SSL)</option>
@@ -10423,7 +10450,7 @@ export default function AdminDashboardPage() {
                 </select>
                 <div className="flex items-center justify-between mt-1 text-[11px] text-slate-400 font-mono">
                   <span>Plan: <strong className="text-emerald-400">{domHostingPlanName}</strong></span>
-                  <span>Hosting: ₹{Number(domHostingPlanPrice).toLocaleString()}/yr</span>
+                  <span>Hosting: ₹{(Number(domHostingPlanPrice) || 0).toLocaleString("en-IN")}/yr</span>
                 </div>
               </div>
 
@@ -10457,21 +10484,35 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Total Quotation Renewal Amount (INR) *
-                </label>
-                <input
-                  type="number"
-                  value={domQuoteAmount}
-                  onChange={(e) => setDomQuoteAmount(e.target.value)}
-                  placeholder="18499"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-black font-mono"
-                />
-                <span className="text-[10px] text-slate-500 font-mono mt-1 block">
-                  Includes Domain Reg (₹3,500/yr) + {domHostingPlanName} (₹{Number(domHostingPlanPrice).toLocaleString()}/yr) × {domDuration} Year(s)
-                </span>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">GST Option</label>
+                  <select
+                    value={domApplyGst}
+                    onChange={(e) => setDomApplyGst(e.target.value as "yes" | "no")}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-black"
+                  >
+                    <option value="yes">Yes — Add 18% GST</option>
+                    <option value="no">No — Without GST (0%)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Total Quotation Renewal Amount (INR) *
+                  </label>
+                  <input
+                    type="number"
+                    value={domQuoteAmount}
+                    onChange={(e) => setDomQuoteAmount(e.target.value)}
+                    placeholder="18499"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-black font-mono"
+                  />
+                </div>
               </div>
+              <span className="text-[10px] text-slate-500 font-mono -mt-2 block">
+                Domain (₹3,500/yr) + {domHostingPlanName} (₹{(Number(domHostingPlanPrice) || 0).toLocaleString("en-IN")}/yr) × {domDuration} Yr
+                {domApplyGst === "yes" ? ` + 18% GST = ₹${Math.round((Number(domQuoteAmount) || 0) * 1.18).toLocaleString("en-IN")}` : " (No GST)"}
+              </span>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

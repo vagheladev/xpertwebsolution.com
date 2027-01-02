@@ -25,9 +25,9 @@ export default function DomainRenewalPage() {
   const [domain, setDomain] = useState<any>(null);
   const [renewals, setRenewals] = useState<any[]>([]);
   const [hostingPlans, setHostingPlans] = useState<any[]>([]);
-  const [renewalScope, setRenewalScope] = useState<"domain" | "hosting" | "both">("both");
+  const [renewalScope, setRenewalScope] = useState<"domain" | "hosting" | "both">("domain");
   const [selectedPlanName, setSelectedPlanName] = useState("");
-  const [selectedPlanPrice, setSelectedPlanPrice] = useState<number>(14999);
+  const [selectedPlanPrice, setSelectedPlanPrice] = useState<number>(0);
   const [durationYears, setDurationYears] = useState<1 | 2>(1);
   const [activeRenewal, setActiveRenewal] = useState<any>(null);
   const [busy, setBusy] = useState(false);
@@ -54,11 +54,17 @@ export default function DomainRenewalPage() {
         setHostingPlans(d.hostingPlans || []);
         if (d.domain) {
           setSelectedPlanName(d.domain.hosting_plan_name || "Standard Plan (Cloud Hosting)");
-          setSelectedPlanPrice(Number(d.domain.hosting_plan_price || 14999));
-          const dt = String(d.domain.domain_type || "").toLowerCase();
-          if (dt.includes("only domain")) setRenewalScope("domain");
-          else if (dt.includes("only hosting")) setRenewalScope("hosting");
-          else setRenewalScope("both");
+          const hpPrice = Number(d.domain.hosting_plan_price ?? 0);
+          setSelectedPlanPrice(Number.isFinite(hpPrice) ? hpPrice : 0);
+          const urlScope = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("scope") : null;
+          if (urlScope === "domain" || urlScope === "hosting" || urlScope === "both") {
+            setRenewalScope(urlScope);
+          } else {
+            const dt = String(d.domain.domain_type || "").toLowerCase();
+            if (dt.includes("only hosting")) setRenewalScope("hosting");
+            else if (dt.includes("both") || dt.includes("+ hosting")) setRenewalScope("both");
+            else setRenewalScope("domain");
+          }
         }
         const latestPending = (d.renewals || []).find((x: any) => x.payment_status === "pending");
         const latestPaid = (d.renewals || []).find((x: any) => x.payment_status === "paid");
@@ -74,7 +80,7 @@ export default function DomainRenewalPage() {
   }, [domainId]);
 
   const domainUnitPrice = Number(domain?.renewal_price || 3500);
-  const hostingUnitPrice = Number(selectedPlanPrice || domain?.hosting_plan_price || 14999);
+  const hostingUnitPrice = Number(selectedPlanPrice ?? domain?.hosting_plan_price ?? 0);
   const unitPrice =
     renewalScope === "domain"
       ? domainUnitPrice

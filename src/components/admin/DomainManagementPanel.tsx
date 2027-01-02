@@ -202,7 +202,7 @@ export function DomainManagementPanel({
 
   const computeAdminPayAmount = (dom: any, scope: "domain" | "hosting" | "both", yr: 1 | 2) => {
     const domUnit = Number(dom.renewal_price || 3500);
-    const hostUnit = Number(dom.hosting_plan_price || 14999);
+    const hostUnit = Number(dom.hosting_plan_price ?? 0);
     const unit = scope === "domain" ? domUnit : scope === "hosting" ? hostUnit : domUnit + hostUnit;
     const tax = Number(dom.tax_percent ?? 18);
     return Number((unit * yr * (1 + tax / 100)).toFixed(2));
@@ -212,7 +212,7 @@ export function DomainManagementPanel({
     setPayDom(dom);
     const dt = String(dom.domain_type || "").toLowerCase();
     const initialScope: "domain" | "hosting" | "both" =
-      dt.includes("only domain") ? "domain" : dt.includes("only hosting") ? "hosting" : "both";
+      dt.includes("only hosting") ? "hosting" : (dt.includes("both") || dt.includes("+ hosting")) ? "both" : "domain";
     setPayScope(initialScope);
     setPayDuration(1);
     setPayAmount(computeAdminPayAmount(dom, initialScope, 1));
@@ -385,8 +385,8 @@ export function DomainManagementPanel({
                         <span>{dom.hosting_plan_name || "Standard Cloud"}</span>
                       </div>
                       <div className="text-[11px] text-slate-600 mt-0.5">
-                        Renew: <strong>₹{Number(dom.renewal_price || 3500).toLocaleString("en-IN")}</strong> +{" "}
-                        {Number(dom.tax_percent ?? 18)}% GST
+                        Renew: <strong>₹{Number(dom.renewal_price || 3500).toLocaleString("en-IN")}</strong>{" "}
+                        {Number(dom.tax_percent ?? 18) > 0 ? `+ ${Number(dom.tax_percent ?? 18)}% GST` : "(No GST)"}
                       </div>
                     </td>
                     <td className="py-3.5 pr-3">
@@ -644,9 +644,22 @@ export function DomainManagementPanel({
                 <input type="number" value={eRenewPrice} onChange={(e) => setERenewPrice(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900" />
               </div>
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Tax / GST (%)</label>
-                <input type="number" value={eTaxPct} onChange={(e) => setETaxPct(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900" />
+                <label className="block font-bold text-slate-700 mb-1">GST Applicable?</label>
+                <select
+                  value={eTaxPct > 0 ? "yes" : "no"}
+                  onChange={(e) => setETaxPct(e.target.value === "yes" ? 18 : 0)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
+                >
+                  <option value="yes">Yes — Add GST</option>
+                  <option value="no">No — 0% (No GST)</option>
+                </select>
               </div>
+              {eTaxPct > 0 && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Tax / GST (%)</label>
+                  <input type="number" value={eTaxPct} onChange={(e) => setETaxPct(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900" />
+                </div>
+              )}
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Expiry Date *</label>
                 <input type="date" required value={eExpiryDate} onChange={(e) => setEExpiryDate(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900" />

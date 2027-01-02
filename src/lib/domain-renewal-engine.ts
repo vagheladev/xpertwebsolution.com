@@ -333,8 +333,8 @@ async function sendExpiryReminderEmailForDomain(dom: any, reminderType: "7_days"
   const expStr = toDateStr(dom.expiry_date);
   const renewPrice = Number(dom.renewal_price || 3500);
   const taxPct = Number(dom.tax_percent ?? 18);
-  const total1Yr = Math.round(renewPrice * (1 + taxPct / 100));
-  const renewUrl = `${COMPANY_INFO.website}/domain-renewal/${dom.id}`;
+  const total1Yr = taxPct > 0 ? Number((renewPrice * (1 + taxPct / 100)).toFixed(2)) : renewPrice;
+  const renewUrl = `${COMPANY_INFO.website}/domain-renewal/${dom.id}?scope=domain`;
 
   const labelMap: Record<string, string> = {
     "7_days": "Expiring in 7 Days",
@@ -344,6 +344,7 @@ async function sendExpiryReminderEmailForDomain(dom: any, reminderType: "7_days"
     manual: "Domain Renewal Notice",
   };
   const subject = `Domain Expiry Reminder (${labelMap[reminderType]}): ${dom.domain_name}`;
+  const gstText = taxPct > 0 ? `incl. ${taxPct}% GST` : `No GST`;
 
   const html = buildBrandedEmailTemplate({
     title: subject,
@@ -357,7 +358,7 @@ async function sendExpiryReminderEmailForDomain(dom: any, reminderType: "7_days"
       <div style="border:1px solid #cbd5e1;border-radius:10px;padding:16px;margin:16px 0;font-size:13px;line-height:1.8;color:#0f172a;">
         <div><strong>Domain Name:</strong> ${dom.domain_name}</div>
         <div><strong>Expiry Date:</strong> ${expStr}</div>
-        <div><strong>1-Year Renewal Amount (incl. ${taxPct}% GST):</strong> ₹${total1Yr.toLocaleString("en-IN")}</div>
+        <div><strong>1-Year Renewal Amount (${gstText}):</strong> ₹${total1Yr.toLocaleString("en-IN")}</div>
         <div><strong>Renewal Instructions:</strong> Click the <strong>Renew Now</strong> button below to select 1 or 2 years, download your renewal invoice, and submit payment confirmation.</div>
       </div>
     `,

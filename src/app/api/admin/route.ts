@@ -1057,6 +1057,8 @@ export async function POST(req: Request) {
         hosting_plan_details,
         domain_type,
         discount_amount,
+        tax_percent,
+        renewal_price,
         send_to_admin,
       } = body;
       const duration = Number(duration_years) || 1;
@@ -1073,14 +1075,17 @@ export async function POST(req: Request) {
         : JSON.stringify({ plan: hosting_plan_name || 'Standard Cloud Hosting' });
 
       const discountVal = Number(discount_amount) || 0;
-      const selectedType = domain_type || 'Domain + Hosting plan A';
+      const selectedType = hosting_plan_id === 'domain_only' ? 'Only Domain' : (domain_type || 'Domain + Hosting plan A');
+      const resolvedHostPrice = hosting_plan_id === 'domain_only' ? 0 : (Number.isFinite(Number(hosting_plan_price)) ? Number(hosting_plan_price) : 0);
+      const resolvedTaxPct = tax_percent !== undefined && tax_percent !== null && tax_percent !== '' ? Number(tax_percent) : 18;
+      const resolvedRenewalPrice = Number(renewal_price) || Math.round((Number(quotation_amount) || 3500) / Math.max(1, duration));
 
       const res: any = await executeDb(
         `INSERT INTO domains_quotations (
           domain_name, client_name, client_email, client_phone, register_date, duration_years, expiry_date,
-          quotation_number, quotation_amount, hosting_plan_id, hosting_plan_name, hosting_plan_price,
+          quotation_number, quotation_amount, renewal_price, tax_percent, hosting_plan_id, hosting_plan_name, hosting_plan_price,
           domain_type, discount_amount, hosting_plan_details, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
         [
           domain_name,
           client_name,
@@ -1091,9 +1096,11 @@ export async function POST(req: Request) {
           expiry_date,
           quotation_number,
           quotation_amount || 0,
+          resolvedRenewalPrice,
+          resolvedTaxPct,
           hosting_plan_id || 'standard',
           hosting_plan_name || 'Standard Plan (Cloud Hosting)',
-          Number(hosting_plan_price) || 14999.00,
+          resolvedHostPrice,
           selectedType,
           discountVal,
           planDetailsJson,
@@ -1104,10 +1111,10 @@ export async function POST(req: Request) {
       if (send_to_admin) {
         try {
           const domainFee = selectedType === 'Only Hosting' ? 0 : 3500 * duration;
-          const hostPrice = selectedType === 'Only Domain' ? 0 : Number(hosting_plan_price) * duration;
+          const hostPrice = selectedType === 'Only Domain' ? 0 : resolvedHostPrice * duration;
           const subtotal = domainFee + hostPrice;
           const net = Math.max(0, subtotal - discountVal);
-          const gst = Math.round(net * 0.18);
+          const gst = resolvedTaxPct > 0 ? Math.round((net * resolvedTaxPct) / 100) : 0;
           const totalPayable = net + gst;
 
           await sendDomainQuotationEmail({
