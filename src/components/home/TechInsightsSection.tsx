@@ -11,7 +11,7 @@ export function TechInsightsSection() {
   const { t } = useLanguage();
 
   return (
-    <section id="insights" className="relative py-20 lg:py-28 bg-[#050814]/40 text-slate-100 overflow-hidden border-t border-slate-800/80">
+    <section id="insights" className="relative py-5 bg-[#050814]/40 text-slate-100 overflow-hidden border-t border-slate-800/80">
       {/* Background ambient light */}
       <div className="absolute top-1/4 right-1/4 w-[650px] h-[400px] bg-blue-600/10 rounded-full blur-[150px] pointer-events-none" />
       <div className="absolute bottom-10 left-1/4 w-[600px] h-[350px] bg-violet-600/10 rounded-full blur-[140px] pointer-events-none" />

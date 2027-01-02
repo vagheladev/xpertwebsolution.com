@@ -39,7 +39,7 @@ export function AsymmetricShowcase() {
   };
 
   return (
-    <section className="py-20 lg:py-28 bg-white relative overflow-hidden border-b border-slate-200/80">
+    <section className="py-5 bg-white relative overflow-hidden border-b border-slate-200/80">
       {/* Decorative ambient background accents */}
       <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-gradient-to-b from-blue-50/70 to-indigo-50/20 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-10 w-[400px] h-[400px] bg-gradient-to-t from-amber-50/80 to-transparent rounded-full blur-3xl pointer-events-none" />

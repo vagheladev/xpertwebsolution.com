@@ -87,7 +87,7 @@ export function CultureGallery() {
   };
 
   return (
-    <section className="py-20 lg:py-28 bg-slate-50/70 border-y border-slate-200/80 relative overflow-hidden" id="life-at-xws">
+    <section className="py-5 bg-slate-50/70 border-y border-slate-200/80 relative overflow-hidden" id="life-at-xws">
       {/* Ambient background glows */}
       <div className="absolute top-1/4 left-1/3 w-[600px] h-[600px] bg-gradient-to-tr from-blue-100/50 via-indigo-100/40 to-transparent rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-10 right-10 w-[450px] h-[450px] bg-gradient-to-tl from-purple-100/40 to-transparent rounded-full blur-3xl pointer-events-none" />

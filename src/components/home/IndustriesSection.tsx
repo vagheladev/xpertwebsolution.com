@@ -95,7 +95,7 @@ export function IndustriesSection() {
   const { t } = useLanguage();
 
   return (
-    <section id="industries" className="relative py-20 lg:py-28 bg-[#070c1e] text-slate-100 overflow-hidden border-t border-slate-800/80">
+    <section id="industries" className="relative py-5 bg-[#070c1e] text-slate-100 overflow-hidden border-t border-slate-800/80">
       {/* Ambient background light */}
       <div className="absolute top-1/2 left-1/4 w-[700px] h-[400px] bg-blue-600/10 rounded-full blur-[150px] pointer-events-none" />
       <div className="absolute bottom-10 right-1/4 w-[600px] h-[350px] bg-violet-600/10 rounded-full blur-[140px] pointer-events-none" />

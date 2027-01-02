@@ -88,6 +88,7 @@ import { ProjectFileManagerView } from "@/components/admin/project-files/Project
 import { ExecutiveOverviewDashboard } from "@/components/admin/ExecutiveOverviewDashboard";
 import { ExpensesLedgerView } from "@/components/admin/ExpensesLedgerView";
 import { MenuManagerView } from "@/components/admin/MenuManagerView";
+import { CmsPagesManagerView } from "@/components/admin/CmsPagesManagerView";
 import { FrontEffectSettingsView } from "@/components/admin/FrontEffectSettingsView";
 import { SalarySlipsView } from "@/components/admin/SalarySlipsView";
 import { ProjectInvoiceModal, ProjectInvoiceData } from "@/components/admin/ProjectInvoiceModal";
@@ -136,6 +137,7 @@ type TabType =
   | "users"
   | "audit"
   | "menu_manager"
+  | "cms_pages"
   | "front_effect"
   | "backup_restore"
   | "backups_folder"
@@ -3241,6 +3243,7 @@ export default function AdminDashboardPage() {
         { id: "backup_restore", label: "Backup & Restore", icon: Database, badge: "12AM" },
         { id: "backups_folder", label: "Backups", icon: Database, badge: "2FA" },
         { id: "menu_manager", label: "Menu & Submenu Manager", icon: Menu, badge: "AI SEO" },
+        { id: "cms_pages", label: "CMS Pages", icon: FileText, badge: "AI" },
         { id: "front_effect", label: "Front Effect", icon: Sparkles, badge: "ON/OFF" },
         { id: "users", label: "User Roles & Permissions", icon: ShieldCheck, badge: usersList.length },
         { id: "audit", label: "System Audit & Change Logs", icon: History, badge: null },
@@ -6955,6 +6958,13 @@ export default function AdminDashboardPage() {
           {activeTab === "menu_manager" && (
             <MenuManagerView
               actorId={currentUser?.id}
+              actorName={currentUser?.name || "Admin"}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === "cms_pages" && (
+            <CmsPagesManagerView
               actorName={currentUser?.name || "Admin"}
               onNotify={notify}
             />

@@ -37,7 +37,7 @@ export function ProjectsOneByOne() {
   };
 
   return (
-    <section className="py-16 md:py-24 border-t border-slate-800 relative w-full overflow-hidden">
+    <section className="py-5 border-t border-slate-800 relative w-full overflow-hidden">
       <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">

@@ -34,7 +34,7 @@ export function VideoIntroduction() {
   };
 
   return (
-    <section className="py-16 lg:py-24 bg-gradient-to-b from-slate-50 via-white to-slate-50 border-y border-slate-200/80 relative overflow-hidden">
+    <section className="py-5 bg-gradient-to-b from-slate-50 via-white to-slate-50 border-y border-slate-200/80 relative overflow-hidden">
       {/* Decorative ambient background */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[500px] bg-gradient-to-r from-blue-100/60 via-indigo-100/50 to-purple-100/60 rounded-full blur-3xl pointer-events-none" />
 

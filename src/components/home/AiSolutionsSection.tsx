@@ -217,7 +217,7 @@ export function AiSolutionsSection() {
   const ActiveIcon = activePillar.icon;
 
   return (
-    <section id="ai-solutions" className="relative py-20 lg:py-28 bg-[#070c1e] text-slate-100 overflow-hidden border-t border-slate-800/80">
+    <section id="ai-solutions" className="relative py-5 bg-[#070c1e] text-slate-100 overflow-hidden border-t border-slate-800/80">
       {/* Decorative Background Lighting */}
       <div className="absolute top-1/4 right-1/4 w-[700px] h-[400px] bg-blue-600/10 rounded-full blur-[150px] pointer-events-none" />
       <div className="absolute bottom-1/4 left-1/4 w-[600px] h-[350px] bg-violet-600/15 rounded-full blur-[140px] pointer-events-none" />

@@ -193,7 +193,7 @@ export function Hero() {
     MESH_NODES.find((n) => n.id === hoveredNode) || MESH_NODES[activeIndex];
 
   return (
-    <section className="relative min-h-[92vh] flex items-center justify-center overflow-hidden bg-transparent text-slate-100 pt-28 pb-16 lg:py-24">
+    <section className="relative min-h-[65vh] flex items-center justify-center overflow-hidden bg-transparent text-slate-100 pt-20 pb-5 lg:py-6">
       {/* Dynamic Background Mesh Gradients */}
       <div className="absolute inset-0 pointer-events-none">
         <div

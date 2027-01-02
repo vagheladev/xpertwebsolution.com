@@ -52,7 +52,7 @@ export function ClientReviews() {
   return (
     <section
       id="reviews"
-      className="py-20 lg:py-28 bg-gradient-to-b from-white via-slate-50 to-white border-t border-slate-200/80 relative w-full overflow-hidden"
+      className="py-5 bg-gradient-to-b from-white via-slate-50 to-white border-t border-slate-200/80 relative w-full overflow-hidden"
     >
       {/* Decorative ambient background glows */}
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-gradient-to-r from-blue-100/50 via-indigo-100/40 to-emerald-100/40 rounded-full blur-3xl pointer-events-none -z-10" />

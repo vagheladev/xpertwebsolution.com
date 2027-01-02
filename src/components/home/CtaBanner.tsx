@@ -9,7 +9,7 @@ export function CtaBanner() {
   const { t } = useLanguage();
 
   return (
-    <section className="relative py-20 lg:py-28 bg-[#050814]/45 text-slate-100 overflow-hidden border-t border-slate-800/80">
+    <section className="relative py-5 bg-[#050814]/45 text-slate-100 overflow-hidden border-t border-slate-800/80">
       {/* Background ambient lighting */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-gradient-to-r from-blue-600/15 via-indigo-600/15 to-violet-600/15 rounded-full blur-[160px] pointer-events-none" />
 

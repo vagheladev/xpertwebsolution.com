@@ -66,7 +66,7 @@ export function CompanyIntro() {
   ];
 
   return (
-    <section className="relative py-20 lg:py-28 bg-[#070c1e] text-slate-100 overflow-hidden border-t border-slate-800/80">
+    <section className="relative py-5 bg-[#070c1e] text-slate-100 overflow-hidden border-t border-slate-800/80">
       {/* Background ambient light */}
       <div className="absolute top-0 right-1/3 w-[600px] h-[400px] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute bottom-0 left-10 w-[500px] h-[350px] bg-violet-600/10 rounded-full blur-[130px] pointer-events-none" />
